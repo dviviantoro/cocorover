@@ -171,6 +171,58 @@
   .talk .btn,.moods .btn{padding:6px 4px;min-width:0;line-height:1.2}
   .moods .btn{font-size:1.8rem}
 
+  /* landing page: a phone drives the finished robot, on a 10 s loop */
+  .home-link{display:flex;flex:none;border-radius:16px}
+  .stage{margin:12px 0;border:3px solid var(--ink);border-radius:20px;background:var(--sky);overflow:hidden}
+  .stage svg{display:block;width:100%;height:auto}
+  .stage:not(.show-premium) .sp,.stage.show-premium .sb{display:none}
+  .stage text{font-family:var(--display);font-weight:800;fill:var(--ink)}
+  .preview{width:max-content;margin:0 auto}
+  .rover{transform-origin:390px 262px;animation:rover 10s ease-in-out infinite}
+  .look{animation:look 10s infinite}
+  .spoke{transform-box:fill-box;transform-origin:center;animation:spin 10s linear infinite}
+  .blink{transform-box:fill-box;transform-origin:center;animation:blink 3.3s infinite}
+  .beacon{animation:beacon 1s steps(2,jump-none) infinite}
+  .signal path{animation:signal 1.2s ease-in-out infinite}
+  .signal path:nth-child(2){animation-delay:.2s}
+  .signal path:nth-child(3){animation-delay:.4s}
+  .key rect{fill:var(--yellow)}
+  .kF rect{animation:keyF 10s infinite} .kL rect{animation:keyL 10s infinite}
+  .kR rect{animation:keyR 10s infinite} .kB rect{animation:keyB 10s infinite}
+  .bubble{animation:bubble 10s infinite}
+  @keyframes rover{0%{transform:translate(0,0) scale(.92)}16%{transform:translate(0,0) scale(1.08)}32%{transform:translate(-80px,0) scale(1.08)}
+    56%{transform:translate(90px,0) scale(1.08)}68%{transform:translate(0,0) scale(1.08)}82%,100%{transform:translate(0,0) scale(.92)}}
+  @keyframes look{0%,15%{transform:translate(0,-4px)}17%,31%{transform:translate(-7px,0)}33%,55%{transform:translate(7px,0)}
+    57%,67%{transform:translate(-7px,0)}69%,81%{transform:translate(0,4px)}83%,100%{transform:translate(0,0)}}
+  @keyframes spin{0%{transform:rotate(0)}82%,100%{transform:rotate(1440deg)}}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  @keyframes beacon{50%{opacity:.35}}
+  @keyframes signal{0%,100%{opacity:.15}50%{opacity:1}}
+  @keyframes keyF{0%,15.9%{fill:var(--mint)}16%,100%{fill:var(--yellow)}}
+  @keyframes keyL{0%,15.9%,32%,55.9%,68%,100%{fill:var(--yellow)}16%,31.9%,56%,67.9%{fill:var(--mint)}}
+  @keyframes keyR{0%,31.9%,56%,100%{fill:var(--yellow)}32%,55.9%{fill:var(--mint)}}
+  @keyframes keyB{0%,67.9%,82%,100%{fill:var(--yellow)}68%,81.9%{fill:var(--mint)}}
+  @keyframes bubble{0%,82%{opacity:0}86%,98%{opacity:1}100%{opacity:0}}
+  .missions{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+  .missions a{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;padding:12px 10px;border:3px solid var(--ink);border-radius:20px;background:var(--soft);color:var(--ink);text-decoration:none;text-align:center;line-height:1.35;box-shadow:0 5px 0 rgba(20,33,61,.25)}
+  .missions a:hover{background:#fff4c9}
+  .missions b{font:800 1.2rem/1.15 var(--display)}
+  .missions .icon{margin:0 auto}
+  .row.center{justify-content:center}
+
+  /* serial monitor: what the robot says over USB */
+  .monitor{border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--ink)}
+  .monitor-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 10px;background:var(--soft);border-bottom:3px solid var(--ink)}
+  .monitor-bar .state{flex:1 1 160px;font-weight:700;line-height:1.3}
+  .monitor-bar .btn{font-size:1rem;padding:4px 14px}
+  .led{width:16px;height:16px;flex:none;border:2px solid var(--ink);border-radius:50%;background:#cbd5e1}
+  .monitor.on .led{background:#22c55e;animation:beacon 1s steps(2,jump-none) infinite}
+  .serial{height:210px;overflow:auto;padding:8px 12px;color:#d9f5e3;font:.8rem/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+  .serial .hint{color:#aab6d3}
+  .serial .ready,.serial .warn{margin:6px 0;padding:8px 12px;border-radius:12px;color:var(--ink);font:800 1.25rem/1.3 var(--display)}
+  .serial .ready{background:var(--mint)}
+  .serial .warn{background:#fff4c9}
+
   @media (max-width:520px){
     body{font-size:17px}
     h1{font-size:1.7rem}
@@ -322,7 +374,7 @@
 
 <main>
   <header>
-    <svg class="logo" aria-hidden="true"><use href="#bot"/></svg>
+    <a class="home-link" href="#home" data-t-aria="homeLink"><svg class="logo" aria-hidden="true"><use href="#bot"/></svg></a>
     <div class="name">
       <h1>CocoRover</h1>
       <p class="by">powered by FikraKit</p>
@@ -342,6 +394,76 @@
       <a href="#flash"><span class="dot">3</span><span data-t="m3"></span></a>
       <a href="#drive"><span class="dot">4</span><span data-t="m4"></span></a>
     </nav>
+  </div>
+
+  <!-- ===================== 0. LANDING ===================== -->
+  <div id="step-home" class="panel" hidden>
+    <h2 data-t="homeTitle"></h2>
+    <p data-t="homeIntro"></p>
+    <div id="stage" class="stage" role="img" data-t-aria="stageAlt">
+      <svg viewBox="0 0 600 300" aria-hidden="true">
+        <path d="M0 262H600V300H0z" fill="#8fe0ae"/>
+        <path d="M0 262H600" stroke="#14213d" stroke-width="4"/>
+        <path d="M20 282H580" stroke="#fff" stroke-width="5" stroke-dasharray="22 18" stroke-linecap="round"/>
+
+        <!-- the phone -->
+        <rect x="18" y="62" width="130" height="206" rx="20" fill="#334155" stroke="#14213d" stroke-width="4"/>
+        <rect x="26" y="80" width="114" height="164" rx="8" fill="#d6ecff"/>
+        <path d="M68 71h30M68 256h30" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+            <g class="key kF"><rect x="66" y="112" width="34" height="34" rx="9" stroke="#14213d" stroke-width="3"/><path d="M83 121l9 14h-18z" fill="#14213d"/></g>
+            <g class="key kL"><rect x="30" y="150" width="34" height="34" rx="9" stroke="#14213d" stroke-width="3"/><path d="M39 167l14-9v18z" fill="#14213d"/></g>
+            <g class="key kR"><rect x="102" y="150" width="34" height="34" rx="9" stroke="#14213d" stroke-width="3"/><path d="M127 167l-14-9v18z" fill="#14213d"/></g>
+            <g class="key kB"><rect x="66" y="188" width="34" height="34" rx="9" stroke="#14213d" stroke-width="3"/><path d="M83 213l-9-14h18z" fill="#14213d"/></g>
+        <g class="signal" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round">
+          <path d="M166 148q10 14 0 28"/><path d="M182 138q18 24 0 48"/><path d="M198 128q26 34 0 68"/>
+        </g>
+
+        <!-- the finished robot -->
+        <g class="rover">
+          <ellipse cx="390" cy="264" rx="98" ry="7" fill="#14213d" opacity=".18"/>
+          <path d="M390 92v30" stroke="#14213d" stroke-width="8"/>
+          <circle class="beacon" cx="390" cy="86" r="12" fill="#e5484d" stroke="#14213d" stroke-width="4"/>
+          <rect x="308" y="118" width="164" height="118" rx="34" fill="#ffc928" stroke="#14213d" stroke-width="7"/>
+          <g class="sb">
+            <circle cx="360" cy="168" r="25" fill="#fff" stroke="#14213d" stroke-width="5"/>
+            <circle cx="420" cy="168" r="25" fill="#fff" stroke="#14213d" stroke-width="5"/>
+            <g class="look"><g class="blink"><circle cx="360" cy="168" r="11" fill="#14213d"/><circle cx="420" cy="168" r="11" fill="#14213d"/></g></g>
+            <path d="M366 205q24 18 48 0" fill="none" stroke="#14213d" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <g class="sp">
+            <rect x="328" y="134" width="124" height="84" rx="18" fill="#14213d"/>
+            <g class="look"><g class="blink" fill="#7fe3ff"><rect x="348" y="150" width="26" height="32" rx="11"/><rect x="406" y="150" width="26" height="32" rx="11"/></g></g>
+            <path d="M372 197q18 14 36 0" fill="none" stroke="#7fe3ff" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <g>
+            <circle cx="333" cy="240" r="25" fill="#14213d"/>
+            <g class="spoke"><circle cx="333" cy="240" r="14" fill="#fff"/><path d="M319 240h28M333 226v28" stroke="#14213d" stroke-width="4"/></g>
+          </g>
+          <g>
+            <circle cx="447" cy="240" r="25" fill="#14213d"/>
+            <g class="spoke"><circle cx="447" cy="240" r="14" fill="#fff"/><path d="M433 240h28M447 226v28" stroke="#14213d" stroke-width="4"/></g>
+          </g>
+          <!-- Premium: it talks -->
+          <g class="sp bubble">
+            <path d="M462 62h96a16 16 0 0 1 16 16v22a16 16 0 0 1-16 16h-66l-26 20 6-20h-10a16 16 0 0 1-16-16V78a16 16 0 0 1 16-16z" fill="#fff" stroke="#14213d" stroke-width="4"/>
+            <text x="510" y="97" font-size="24" text-anchor="middle" data-t="bubble"></text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="lang preview" role="group" data-t-aria="previewLabel">
+      <button type="button" data-show="basic">Basic</button>
+      <button type="button" data-show="premium">Premium</button>
+    </div>
+
+    <h3 data-t="howTitle"></h3>
+    <ol class="missions">
+      <li><a href="#wiring"><svg class="icon" aria-hidden="true"><use href="#i-wires"/></svg><b>1. <span data-t="m1"></span></b><span data-t="how1"></span></a></li>
+      <li><a href="#name"><svg class="icon" aria-hidden="true" viewBox="0 0 100 100" style="stroke:none"><use href="#bot"/></svg><b>2. <span data-t="m2"></span></b><span data-t="how2"></span></a></li>
+      <li><a href="#flash"><svg class="icon" aria-hidden="true"><use href="#i-laptop"/></svg><b>3. <span data-t="m3"></span></b><span data-t="how3"></span></a></li>
+      <li><a href="#drive"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><b>4. <span data-t="m4"></span></b><span data-t="how4"></span></a></li>
+    </ol>
+    <div class="row center"><a class="btn big" href="#wiring" data-t="start"></a></div>
   </div>
 
   <!-- ===================== 1. WIRING ===================== -->
@@ -577,8 +699,18 @@
       <h3 id="resultTitle"></h3>
       <p id="resultText"></p>
     </div>
+    <h3 data-t="monitorTitle"></h3>
+    <p data-t="monitorHint"></p>
+    <div id="monitorBox" class="monitor">
+      <div class="monitor-bar">
+        <span class="led" aria-hidden="true"></span>
+        <span id="monitorState" class="state" data-t="monitorOff"></span>
+        <button type="button" id="read" class="btn" data-t="check"></button>
+        <button type="button" id="closeMonitor" class="btn alt" data-t="closeMonitor" disabled></button>
+      </div>
+      <div id="serial" class="serial" role="log" aria-live="polite"><div class="hint" data-t="monitorEmpty"></div></div>
+    </div>
     <div class="row">
-      <button type="button" id="read" class="btn alt" data-t="check"></button>
       <button type="button" id="download" class="btn alt" data-t="download" disabled></button>
     </div>
     <details id="custom">
@@ -710,6 +842,19 @@ const T = {
   m1: ["Rakit", "Build"], m2: ["Beri nama", "Name it"], m3: ["Isi program", "Load program"], m4: ["Mainkan", "Drive"],
   next: ["Lanjut", "Next"], back: ["Kembali", "Back"],
 
+  homeLink: ["Halaman awal", "Home page"],
+  homeTitle: ["Ini robot yang akan kamu buat", "This is the robot you will build"],
+  homeIntro: ["Selesaikan 4 misi, lalu kendalikan robotmu dari HP.", "Finish 4 missions, then drive your robot from a phone."],
+  stageAlt: ["Animasi: HP mengendalikan CocoRover maju, belok, dan mundur.", "Animation: a phone drives CocoRover forward, sideways and back."],
+  previewLabel: ["Lihat model", "Preview a model"],
+  bubble: ["Halo!", "Hello!"],
+  howTitle: ["Apa yang harus dilakukan?", "What do I do?"],
+  how1: ["Pilih model, lalu sambungkan kabel satu per satu.", "Choose a model, then connect the wires one by one."],
+  how2: ["Beri robotmu nama dan PIN rahasia.", "Give your robot a name and a secret PIN."],
+  how3: ["Colokkan ke laptop, lalu isi programnya.", "Plug it into a laptop and load the program."],
+  how4: ["Gabung Wi-Fi robot, lalu kendalikan dari HP.", "Join the robot's Wi-Fi and drive it from a phone."],
+  start: ["Mulai!", "Start!"],
+
   modelTitle: ["Pilih CocoRover-mu", "Choose your CocoRover"],
   basicDesc: ["Robot yang bisa maju, mundur, belok kiri dan kanan.", "A robot that drives forward, back, left and right."],
   premiumDesc: ["Semua dari Basic, ditambah wajah di layar dan bisa bicara.", "Everything in Basic, plus a face on a screen and a voice."],
@@ -827,6 +972,13 @@ const T = {
   defTitle: ["Nama dan PIN belum tersimpan", "The name and PIN were not saved"],
   defText: ["Robot memakai nama bawaan <b>{name}</b> dengan PIN 12345678. Tekan Isi program sekali lagi.", "The robot is using the default name <b>{name}</b> with PIN 12345678. Press Load program again."],
   check: ["Periksa robot", "Check robot"],
+  monitorTitle: ["Monitor serial", "Serial monitor"],
+  monitorHint: ["Di sini robot bicara lewat kabel USB. Setelah Isi program, monitor menyala sendiri.", "Here the robot talks over the USB cable. After Load program, the monitor starts by itself."],
+  monitorOff: ["Belum tersambung.", "Not connected."],
+  monitorOn: ["Mendengarkan robot...", "Listening to the robot..."],
+  monitorEmpty: ["Pesan dari robot akan muncul di sini.", "Messages from the robot appear here."],
+  closeMonitor: ["Tutup", "Close"],
+  readyPlay: ["\u2605 {name} siap dimainkan!", "\u2605 {name} is ready to play!"],
   download: ["Unduh file (.bin)", "Download file (.bin)"],
   saved: ["File cocorover-firmware.bin tersimpan (alamat 0x0). Di dalamnya ada nama, PIN, dan model robot.", "Saved cocorover-firmware.bin (address 0x0). It contains the robot's name, PIN and model."],
   teacherTools: ["Untuk guru: file program dan catatan", "For teachers: program file and log"],
@@ -945,10 +1097,18 @@ function mark(step, done) {
   document.querySelector(`nav a[href="#${step}"]`).classList.toggle('done', done);
 }
 
+// the landing animation can show either model without changing the chosen one
+function preview(model) {
+  $('stage').classList.toggle('show-premium', model === 'premium');
+  document.querySelectorAll('[data-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === model));
+}
+
 function showStep() {
   const wanted = location.hash.slice(1);
-  const name = STEPS.includes(wanted) ? wanted : 'wiring';
-  STEPS.forEach(s => { $('step-' + s).hidden = s !== name; });
+  const name = STEPS.includes(wanted) ? wanted : 'home';
+  ['home', ...STEPS].forEach(s => { $('step-' + s).hidden = s !== name; });
+  document.querySelector('.road').hidden = name === 'home';
+  if (name === 'home') preview(premium ? 'premium' : 'basic');
   document.querySelectorAll('nav a').forEach(a =>
     a.setAttribute('aria-current', a.hash === '#' + name ? 'step' : 'false'));
   document.querySelector('.road').style.setProperty('--at', STEPS.indexOf(name));
@@ -1209,6 +1369,31 @@ function showResult(name, saved, model, screen) {
   mark('flash', saved && screen !== 'MISSING');
 }
 
+// one row in the serial monitor: plain text from the robot, or a translated message
+function monitorRow(kind, text, key, vars) {
+  const box = $('serial');
+  const row = document.createElement('div');
+  row.className = kind;
+  if (key) { row.dataset.t = key; row.vars = vars; render(row); }
+  else row.textContent = text;
+  box.querySelector('[data-t="monitorEmpty"]')?.remove();
+  box.append(row);
+  while (box.childElementCount > 200) box.firstElementChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearMonitor() {
+  $('serial').replaceChildren();
+  monitorRow('hint', '', 'monitorEmpty');
+  lastReport = '';
+}
+
+function monitorState(on) {
+  $('monitorBox').classList.toggle('on', on);
+  say('monitorState', on ? 'monitorOn' : 'monitorOff');
+  $('closeMonitor').disabled = !on;
+}
+
 function write(text) {
   const box = $('log');
   box.textContent = (box.textContent + text).slice(-20000);
@@ -1218,12 +1403,21 @@ const log = line => write(line + '\n');
 
 function handleLine(line) {
   if (!line) return;
+  if (line.startsWith('CocoRover firmware')) lastReport = '';   // it restarted
   const found = line.match(/^ROBOT_READY=([A-Za-z0-9-]{1,32}) IP=[\d.]+ CONFIG=(SAVED|DEFAULT) MODEL=(BASIC|PREMIUM) SCREEN=(OK|MISSING|NONE)$/);
-  if (found) {
-    if (line === lastReport) return;   // repeated every 3 s, handle it once
-    lastReport = line;
-    showResult(found[1], found[2] === 'SAVED', found[3], found[4]);
+  if (!found) {
+    monitorRow('', line);
+    log(line);
+    return;
   }
+  if (line === lastReport) return;   // repeated every 3 s, handle it once
+  lastReport = line;
+  const [, name, config, model, screen] = found;
+  showResult(name, config === 'SAVED', model, screen);
+  monitorRow('', line);
+  if (config !== 'SAVED') monitorRow('warn', '', 'defTitle');
+  else if (screen === 'MISSING') monitorRow('warn', '', 'noScreenTitle');
+  else monitorRow('ready', '', 'readyPlay', { name });
   log(line);
 }
 
@@ -1237,7 +1431,7 @@ async function stopMonitor() {
 
 async function startMonitor(port) {
   await stopMonitor();
-  lastReport = '';
+  clearMonitor();
   const { usbVendorId, usbProductId } = port.getInfo();
   let opened = null;
 
@@ -1254,6 +1448,7 @@ async function startMonitor(port) {
 
   await opened.setSignals({ dataTerminalReady: false, requestToSend: false }).catch(() => {});
   const reader = opened.readable.getReader();
+  monitorState(true);
   const done = (async () => {
     const decoder = new TextDecoder();
     let buffer = '';
@@ -1271,6 +1466,8 @@ async function startMonitor(port) {
     } finally {
       reader.releaseLock();
       await opened.close().catch(() => {});
+      if (monitor?.reader === reader) monitor = null;   // unplugged
+      monitorState(false);
     }
   })();
   monitor = { reader, done };
@@ -1287,6 +1484,7 @@ async function flash() {
   try {
     const port = await navigator.serial.requestPort();
     await stopMonitor();
+    clearMonitor();
     say('flashMsg', 'connectingUsb');
     const { ESPLoader, Transport } = await import(ESPTOOL_URL);
     transport = new Transport(port, false);
@@ -1443,6 +1641,7 @@ setInterval(() => { if (dir !== 'S') send(); }, 150);   // keep moving while hel
 buildWireList();
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
 $('resetWires').addEventListener('click', resetWires);
+document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => preview(b.dataset.show)));
 $('robotName').addEventListener('input', e => {
   e.target.value = e.target.value.replace(/\s+/g, '-').replace(/[^A-Za-z0-9-]/g, '');
   configChanged();
@@ -1468,6 +1667,7 @@ $('file').addEventListener('change', async e => {
 $('flashBtn').addEventListener('click', flash);
 $('download').addEventListener('click', download);
 $('read').addEventListener('click', checkRobot);
+$('closeMonitor').addEventListener('click', stopMonitor);
 $('connect').addEventListener('click', connect);
 $('speed').addEventListener('input', () => { $('speedValue').textContent = $('speed').value; });
 
