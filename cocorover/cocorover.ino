@@ -131,7 +131,7 @@ void voiceTask(void *) {
       449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
       2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630,
       9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767};
-  static const int8_t CHANGE[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+  static const int8_t INDEX_CHANGE[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
   static int16_t sound[2 * 256];   // left and right get the same sample
 
   VoiceRequest request;
@@ -153,7 +153,7 @@ void voiceTask(void *) {
         if (nibble & 2) diff += step >> 1;
         if (nibble & 1) diff += step >> 2;
         value = constrain(value + (nibble & 8 ? -diff : diff), -32768, 32767);
-        index = constrain(index + CHANGE[nibble & 7], 0, 88);
+        index = constrain(index + INDEX_CHANGE[nibble & 7], 0, 88);
         int16_t sample = value * VOLUME / 100;
         sound[2 * count] = sample;
         sound[2 * count + 1] = sample;
