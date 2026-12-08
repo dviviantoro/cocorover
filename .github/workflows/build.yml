@@ -1,0 +1,41 @@
+name: Build and publish CocoRover
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      # CH340 / CP2102 boards: change CDCOnBoot=cdc to CDCOnBoot=default
+      FQBN: esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 support
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$ESP32_INDEX"
+      - name: Compile firmware
+        run: arduino-cli compile --fqbn "$FQBN" --output-dir build cocorover
+      - name: Assemble web app
+        run: |
+          mkdir site
+          cp index.html site/
+          cp build/cocorover.ino.merged.bin site/firmware.bin
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

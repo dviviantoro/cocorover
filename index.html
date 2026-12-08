@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CocoRover</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<style>
+  :root{
+    --sky:#d6ecff; --ink:#14213d; --yellow:#ffc928; --mint:#8fe0ae; --green:#1f8a52; --blue:#2563eb; --red:#c0262c; --soft:#eef7ff;
+    --display:'Baloo 2',ui-rounded,system-ui,sans-serif;
+    --body:'Atkinson Hyperlegible',system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--sky);color:var(--ink);font:18px/1.55 var(--body)}
+  main{max-width:820px;margin:0 auto;padding:16px 14px 48px}
+  h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.15}
+  h1{font-size:2.1rem;margin:0}
+  h2{font-size:1.75rem;margin:0 0 10px}
+  h3{font-size:1.3rem;margin:28px 0 8px}
+  p{margin:8px 0;max-width:65ch}
+  a{color:var(--blue)}
+  :focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header p{margin:0}
+  .name{flex:1 1 200px}
+  header .by{font:700 1rem/1.2 var(--display);color:var(--blue);margin:0 0 4px}
+  .logo{width:76px;height:76px;flex:none}
+  .lang{margin-left:auto;display:flex;border:3px solid var(--ink);border-radius:99px;overflow:hidden;background:#fff}
+  .lang button{border:0;background:none;color:var(--ink);font:700 1rem var(--display);padding:6px 16px;cursor:pointer}
+  .lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .lang button:focus-visible{outline-offset:-5px;outline-color:var(--yellow)}
+
+  /* mission path: the robot stands on the current step */
+  .road{position:relative;margin:16px 0 18px;padding-top:46px}
+  .walker{position:absolute;top:0;left:calc(var(--at,0) * 25% + 12.5%);width:52px;height:52px;transform:translateX(-50%);transition:left .6s ease}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+  nav::before{content:"";position:absolute;left:12.5%;right:12.5%;top:25px;border-top:7px dashed rgba(20,33,61,.3)}
+  nav a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);text-decoration:none;text-align:center;font:700 1rem/1.15 var(--display)}
+  .dot{width:56px;height:56px;border:3px solid var(--ink);border-radius:50%;background:#fff;display:grid;place-items:center;font:800 1.5rem var(--display)}
+  nav a[aria-current=step] .dot{background:var(--yellow)}
+  nav a.done .dot{background:var(--mint);font-size:0}
+  nav a.done .dot::after{content:"\2605";font-size:1.8rem;animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.4)}}
+
+  .panel{background:#fff;border:3px solid var(--ink);border-radius:26px;padding:22px;box-shadow:0 8px 0 rgba(20,33,61,.18)}
+  .care{border:3px solid var(--ink);border-radius:16px;background:#fff4c9;overflow:hidden;margin-top:14px}
+  .care::before{content:"";display:block;height:14px;background:repeating-linear-gradient(45deg,var(--ink) 0 12px,var(--yellow) 12px 24px)}
+  .care h3{margin:10px 16px 0}
+  .care ul{margin:6px 0 14px;padding:0 16px 0 36px}
+
+  .parts{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .parts li{background:var(--soft);border-radius:16px;padding:10px 8px;text-align:center;line-height:1.3}
+  .icon{display:block;width:68px;height:68px;margin:0 auto 6px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+  .todo{list-style:none;counter-reset:n;margin:12px 0;padding:0}
+  .todo li{counter-increment:n;position:relative;padding:4px 0 4px 48px;min-height:42px;margin-bottom:6px}
+  .todo li::before{content:counter(n);position:absolute;left:0;top:0;width:36px;height:36px;border:3px solid var(--ink);border-radius:50%;background:var(--yellow);display:grid;place-items:center;font:800 1.1rem var(--display)}
+
+  details{margin-top:18px;background:var(--soft);border-radius:16px;padding:10px 16px}
+  summary{cursor:pointer;font:700 1.1rem var(--display)}
+
+  label{display:block;font-weight:700;margin:12px 0 4px}
+  input[type=text],input[type=password]{width:100%;padding:10px 14px;border:3px solid var(--ink);border-radius:14px;font:inherit;color:inherit;background:#fff}
+  input[type=file]{max-width:100%;font:inherit}
+  .check{display:flex;align-items:center;gap:10px;font-weight:400}
+  .check input{width:24px;height:24px}
+
+  .btn{display:inline-block;font:800 1.1rem/1.4 var(--display);color:var(--ink);background:var(--yellow);border:3px solid var(--ink);border-radius:16px;padding:8px 20px;box-shadow:0 5px 0 var(--ink);cursor:pointer;text-decoration:none}
+  .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.alt{background:#fff}
+  .btn.big{font-size:1.5rem;padding:12px 36px;background:var(--mint)}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}
+  .pager{display:flex;justify-content:space-between;margin-top:22px}
+  .pager .next{margin-left:auto}
+
+  .msg{min-height:1.6em;margin:8px 0 0;font-weight:700}
+  .msg.ok{color:var(--green)} .msg.bad{color:var(--red)} .msg.note{font-weight:400}
+  progress{width:100%;height:22px;accent-color:var(--green)}
+  pre{height:180px;overflow:auto;background:var(--ink);color:#d9f5e3;border-radius:10px;padding:10px;font-size:.75rem;white-space:pre-wrap}
+  #result{margin-top:16px;border:3px solid var(--ink);border-radius:18px;background:#dcf7e7;padding:16px}
+  #resultTitle{margin:0}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  td{border-top:2px solid #cfe3f7;padding:8px 6px;vertical-align:top}
+  td:first-child{width:38%;font-weight:700}
+
+  /* Basic or Premium */
+  body:not(.premium) .premium-only{display:none!important}
+  .models{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:12px 0 28px}
+  .model{display:grid;grid-template-columns:auto 1fr;align-content:start;column-gap:12px;margin:0;padding:14px;border:3px solid var(--ink);border-radius:20px;background:#fff;cursor:pointer;font-weight:400;box-shadow:0 5px 0 rgba(20,33,61,.25)}
+  .model input{position:absolute;opacity:0;pointer-events:none}
+  .model svg{grid-row:span 2;width:84px;height:84px}
+  .model b{font:800 1.3rem/1.15 var(--display)}
+  .model>span{line-height:1.35}
+  .model .pick{grid-column:1/-1;justify-self:start;margin-top:10px;padding:2px 16px;border:3px solid var(--ink);border-radius:99px;background:#fff;font:700 1rem var(--display)}
+  .model:has(input:checked){background:#dcf7e7;box-shadow:0 5px 0 var(--ink)}
+  .model .pick.on{display:none;background:var(--ink);color:#fff}
+  .model:has(input:checked) .pick{display:none}
+  .model:has(input:checked) .pick.on{display:block}
+  .model:has(input:focus-visible){outline:4px solid var(--blue);outline-offset:3px}
+  .parts li.premium-only{background:#fff4c9}
+  .parts em{display:block;font:700 .85rem var(--display);font-style:normal;color:#8a5a00}
+
+  /* wiring */
+  .diagram{position:sticky;top:6px;z-index:2;overflow:auto;border:3px solid var(--ink);border-radius:18px;background:var(--soft);padding:6px}
+  .diagram svg{display:block;width:100%;min-width:560px;height:auto;max-height:50vh}
+  .w{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s}
+  .w.dim{opacity:.1}
+  .w.lit{stroke-width:10}
+  .bd{stroke:var(--ink);stroke-width:3}
+  .nm{font:800 18px var(--display);fill:#fff;text-anchor:middle}
+  .pin{font:700 14px var(--body);fill:#fff}
+  .out{fill:var(--ink)}
+  .mid{text-anchor:middle} .end{text-anchor:end}
+  .wires{list-style:none;margin:12px 0 0;padding:0}
+  .wires li{display:flex;align-items:center;gap:12px;padding:0 10px;border:3px solid transparent;border-radius:16px;scroll-margin-top:55vh}
+  .wires li.ok{background:#dcf7e7}
+  .wires li.sel{border-color:var(--ink)}
+  .wires input{width:30px;height:30px;flex:none;accent-color:var(--green)}
+  .wires button{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 0;cursor:pointer}
+  .swatch{width:30px;height:12px;border-radius:6px;flex:none}
+
+  /* robot name and PIN */
+  .prefixed{display:flex;align-items:center;border:3px solid var(--ink);border-radius:14px;background:#fff}
+  .prefixed:focus-within{outline:4px solid var(--blue);outline-offset:3px}
+  .prefixed span{padding-left:14px;font-weight:700}
+  .prefixed input[type=text]{flex:1;min-width:0;border:0;border-radius:12px;padding-left:2px;outline:0}
+  #pin{width:11ch;max-width:100%;font:800 1.7rem var(--display);letter-spacing:.12em;padding-block:2px}
+
+  /* robot sticker: the QR codes the phone camera scans */
+  .sticker{max-width:540px;border:3px solid var(--ink);border-radius:20px;background:#fff;overflow:hidden;text-align:center;
+           -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sticker-head{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--sky);border-bottom:3px solid var(--ink);padding:8px 10px;line-height:1.3}
+  .sticker-head svg{width:60px;height:60px;flex:none}
+  .sticker-name{font:800 1.5rem var(--display);overflow-wrap:anywhere}
+  .sticker-pin{font:800 1.4rem var(--display);letter-spacing:.1em}
+  .sticker-model{font:700 .95rem/1.2 var(--display)}
+  .qrs{display:flex;gap:10px;padding:6px 10px 0}
+  .qrs figure{flex:1;min-width:0;margin:0}
+  .qr{max-width:230px;margin:0 auto;aspect-ratio:1}
+  .qr svg{display:block;width:100%;height:100%}
+  .qrs figcaption{font:700 1rem/1.2 var(--display)}
+  .sticker-foot{padding:6px 10px 10px;font-size:.95rem}
+  #printArea{display:none}
+  @media print{
+    body.printing{background:#fff}
+    body.printing>*:not(#printArea):not(svg){display:none!important}
+    body.printing #printArea{display:block;width:10cm}
+  }
+  #staleMsg:empty,#worksMsg:empty{display:none}
+  .tip{background:#fff4c9;border:3px solid var(--ink);border-radius:16px;padding:4px 16px}
+
+  /* remote control */
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:380px;margin:22px auto;
+       user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .pad .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-size:2rem;line-height:1.1;border-radius:28px;touch-action:none}
+  .pad small{font-size:1rem}
+  .pad>*{aspect-ratio:1;min-width:0}
+  .pad .btn.on{background:var(--mint);transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .face{width:100%;height:auto}
+  .face[data-look=F]{--ly:-5px} .face[data-look=B]{--ly:5px} .face[data-look=L]{--lx:-5px} .face[data-look=R]{--lx:5px}
+  #speed{width:100%;height:32px;accent-color:var(--ink)}
+  .talk,.moods{display:grid;gap:12px;max-width:440px;margin:14px auto}
+  .talk{grid-template-columns:repeat(3,1fr)}
+  .moods{grid-template-columns:repeat(4,1fr)}
+  .talk .btn,.moods .btn{padding:6px 4px;min-width:0;line-height:1.2}
+  .moods .btn{font-size:1.8rem}
+
+  @media (max-width:520px){
+    body{font-size:17px}
+    h1{font-size:1.7rem}
+    .logo{width:60px;height:60px}
+    .panel{padding:16px}
+    nav a{font-size:.9rem}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bot" viewBox="0 0 100 100">
+    <path d="M50 12V24" stroke="#14213d" stroke-width="5"/>
+    <circle cx="50" cy="10" r="7" fill="#e5484d" stroke="#14213d" stroke-width="3"/>
+    <rect x="14" y="23" width="72" height="54" rx="18" fill="#ffc928" stroke="#14213d" stroke-width="5"/>
+    <circle cx="36" cy="46" r="11" fill="#fff" stroke="#14213d" stroke-width="3"/>
+    <circle cx="64" cy="46" r="11" fill="#fff" stroke="#14213d" stroke-width="3"/>
+    <g style="transform:translate(var(--lx,0px),var(--ly,0px))">
+      <circle cx="36" cy="46" r="5" fill="#14213d"/><circle cx="64" cy="46" r="5" fill="#14213d"/>
+    </g>
+    <path d="M38 63q12 9 24 0" fill="none" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="27" cy="83" r="12" fill="#14213d"/><circle cx="73" cy="83" r="12" fill="#14213d"/>
+    <circle cx="27" cy="83" r="4" fill="#fff"/><circle cx="73" cy="83" r="4" fill="#fff"/>
+  </symbol>
+  <symbol id="bot-premium" viewBox="0 0 108 100">
+    <path d="M50 12V24" stroke="#14213d" stroke-width="5"/>
+    <circle cx="50" cy="10" r="7" fill="#e5484d" stroke="#14213d" stroke-width="3"/>
+    <rect x="14" y="23" width="72" height="54" rx="18" fill="#ffc928" stroke="#14213d" stroke-width="5"/>
+    <rect x="23" y="31" width="54" height="37" rx="9" fill="#14213d"/>
+    <g style="transform:translate(var(--lx,0px),var(--ly,0px))" fill="#7fe3ff">
+      <rect x="32" y="38" width="11" height="14" rx="5"/><rect x="57" y="38" width="11" height="14" rx="5"/>
+    </g>
+    <path d="M42 58q8 7 16 0" fill="none" stroke="#7fe3ff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M92 39q7 11 0 22M99 32q12 18 0 36" fill="none" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="27" cy="83" r="12" fill="#14213d"/><circle cx="73" cy="83" r="12" fill="#14213d"/>
+    <circle cx="27" cy="83" r="4" fill="#fff"/><circle cx="73" cy="83" r="4" fill="#fff"/>
+  </symbol>
+  <symbol id="i-oled" viewBox="0 0 64 64">
+    <path d="M21 11V4M29 11V4M37 11V4M45 11V4"/>
+    <rect x="5" y="11" width="54" height="45" rx="6" fill="#0e7490"/>
+    <rect x="11" y="19" width="42" height="29" rx="3" fill="#14213d"/>
+    <path d="M22 28v6M42 28v6M26 40q6 4 12 0" stroke="#7fe3ff" stroke-width="5"/>
+  </symbol>
+  <symbol id="i-amp" viewBox="0 0 64 64">
+    <path d="M17 12V4M25 12V4M33 12V4M41 12V4M49 12V4" stroke="#14213d"/>
+    <rect x="9" y="11" width="46" height="36" rx="6" fill="#7c3aed"/>
+    <rect x="23" y="20" width="18" height="18" rx="3" fill="#14213d"/>
+    <circle cx="28" cy="25" r="2" fill="#fff" stroke="none"/>
+    <rect x="17" y="44" width="30" height="15" rx="3" fill="#8fe0ae"/>
+    <path d="M24 51.5h2M38 51.5h2" stroke-width="6"/>
+  </symbol>
+  <symbol id="i-speaker" viewBox="0 0 64 64">
+    <circle cx="28" cy="32" r="24" fill="#334155"/>
+    <circle cx="28" cy="32" r="15" fill="#cbd5e1"/>
+    <circle cx="28" cy="32" r="6" fill="#ffc928"/>
+    <path d="M55 22q6 10 0 20" stroke="#2563eb" stroke-width="4"/>
+  </symbol>
+  <symbol id="i-esp" viewBox="0 0 64 64">
+    <path d="M10 23h7M10 32h7M10 41h7M10 50h7M47 23h7M47 32h7M47 41h7M47 50h7"/>
+    <rect x="17" y="9" width="30" height="50" rx="5" fill="#334155"/>
+    <rect x="25" y="4" width="14" height="11" rx="2" fill="#cbd5e1"/>
+    <rect x="22" y="21" width="20" height="20" rx="4" fill="#ffc928"/>
+    <path d="M28 28v1M36 28v1M27 34q5 4 10 0"/>
+    <path d="M24 52h4v-5h5v5h5v-5h3" stroke="#fff" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="i-driver" viewBox="0 0 64 64">
+    <rect x="6" y="11" width="52" height="42" rx="6" fill="#c0262c"/>
+    <path d="M21 25h-7M21 32h-7M21 39h-7M43 25h7M43 32h7M43 39h7" stroke="#fff"/>
+    <rect x="21" y="20" width="22" height="24" rx="3" fill="#14213d"/>
+    <circle cx="27" cy="26" r="2" fill="#fff" stroke="none"/>
+    <path d="M14 17h2M26 17h2M36 17h2M48 17h2M14 47h2M26 47h2M36 47h2M48 47h2" stroke="#ffc928" stroke-width="4"/>
+  </symbol>
+  <symbol id="i-motor" viewBox="0 0 64 64">
+    <path d="M8 27H2M8 37H2" stroke="#0d9488"/>
+    <rect x="6" y="21" width="36" height="22" rx="5" fill="#ffc928"/>
+    <path d="M15 21v22"/>
+    <circle cx="45" cy="32" r="17" fill="#334155"/>
+    <circle cx="45" cy="32" r="8" fill="#ffc928"/>
+    <path d="M45 19v3M45 42v3M58 32h-3" stroke="#fff"/>
+    <circle cx="45" cy="32" r="2.5" fill="#14213d" stroke="none"/>
+  </symbol>
+  <symbol id="i-caster" viewBox="0 0 64 64">
+    <circle cx="32" cy="40" r="17" fill="#e2e8f0"/>
+    <path d="M13 19h38v9q0 5-5 5H18q-5 0-5-5z" fill="#334155"/>
+    <rect x="5" y="12" width="54" height="11" rx="5.5" fill="#334155"/>
+    <path d="M12 17.5h2M50 17.5h2" stroke="#fff" stroke-width="4"/>
+    <path d="M22 43q2 7 9 8" stroke="#fff"/>
+  </symbol>
+  <symbol id="i-battery" viewBox="0 0 64 64">
+    <path d="M13 51q0 9-9 9" stroke="#14213d"/>
+    <path d="M51 51q0 9 9 9" stroke="#e5484d"/>
+    <rect x="3" y="22" width="58" height="29" rx="5" fill="#334155"/>
+    <rect x="52" y="22" width="6" height="12" rx="2" fill="#cbd5e1"/>
+    <rect x="9" y="14" width="43" height="28" rx="6" fill="#1f8a52"/>
+    <path d="M16 28h8M39 28h8M43 24v8" stroke="#fff"/>
+    <rect x="3" y="39" width="58" height="12" rx="4" fill="#334155"/>
+  </symbol>
+  <symbol id="i-module" viewBox="0 0 64 64">
+    <rect x="11" y="11" width="48" height="42" rx="6" fill="#2563eb"/>
+    <rect x="4" y="23" width="15" height="18" rx="3" fill="#cbd5e1"/>
+    <path d="M39 17L26 35h9l-4 13 14-19h-9z" fill="#ffc928"/>
+    <path d="M51 20h1M51 44h1" stroke="#ffc928" stroke-width="6"/>
+  </symbol>
+  <symbol id="i-switch" viewBox="0 0 64 64">
+    <rect x="12" y="5" width="40" height="54" rx="10" fill="#334155"/>
+    <rect x="19" y="12" width="26" height="40" rx="6" fill="#ffc928"/>
+    <path d="M19 32h26M32 17v9"/>
+    <circle cx="32" cy="42" r="5"/>
+  </symbol>
+  <symbol id="i-wires" viewBox="0 0 64 64">
+    <path d="M13 16C13 42 31 24 19 49" stroke="#e5484d" stroke-width="5"/>
+    <path d="M31 16C31 40 49 26 49 45" stroke="#2563eb" stroke-width="5"/>
+    <path d="M13 7V3M31 7V3M19 57v4"/>
+    <rect x="8" y="7" width="10" height="12" rx="2" fill="#334155"/>
+    <rect x="26" y="7" width="10" height="12" rx="2" fill="#334155"/>
+    <rect x="14" y="46" width="10" height="12" rx="2" fill="#334155"/>
+    <rect x="42" y="49" width="14" height="12" rx="2" fill="#cbd5e1"/>
+    <rect x="40" y="41" width="18" height="11" rx="3" fill="#334155"/>
+  </symbol>
+  <symbol id="i-cap" viewBox="0 0 64 64">
+    <path d="M25 42v19M41 42v11" stroke="#7b8794"/>
+    <path d="M16 11v28c0 8 32 8 32 0V11" fill="#2563eb"/>
+    <path d="M38 17h7v27l-7 1z" fill="#fff" stroke="none"/>
+    <path d="M40 24h3M40 31h3M40 38h3" stroke-width="2.5"/>
+    <ellipse cx="32" cy="11" rx="16" ry="6" fill="#cbd5e1"/>
+    <path d="M10 55h9M14.5 50.5v9"/>
+  </symbol>
+  <symbol id="i-chassis" viewBox="0 0 64 64">
+    <path d="M19 4h26l9 11v6h-9v22h9v6l-9 11H19l-9-11v-6h9V21h-9v-6z" fill="#8fe0ae"/>
+    <path d="M23 14h2M39 14h2M23 50h2M39 50h2" stroke-width="6"/>
+    <rect x="26" y="24" width="12" height="16" rx="6" fill="#fff"/>
+  </symbol>
+  <symbol id="i-phone" viewBox="0 0 64 64">
+    <rect x="16" y="3" width="32" height="58" rx="8" fill="#334155"/>
+    <rect x="21" y="11" width="22" height="39" rx="3" fill="#d6ecff" stroke="none"/>
+    <path d="M24 27q8-8 16 0M28 32q4-4 8 0M32 38v.5"/>
+    <path d="M29 55.5h6" stroke="#fff"/>
+  </symbol>
+  <symbol id="i-laptop" viewBox="0 0 64 64">
+    <rect x="9" y="8" width="46" height="37" rx="5" fill="#334155"/>
+    <rect x="14" y="13" width="36" height="27" rx="2" fill="#d6ecff" stroke="none"/>
+    <path d="M32 21v-4"/>
+    <rect x="21" y="21" width="22" height="16" rx="5" fill="#ffc928"/>
+    <path d="M27 27v1M37 27v1M28 32q4 3 8 0"/>
+    <path d="M3 47h58l-3 7q-1 2-3 2H9q-2 0-3-2z" fill="#cbd5e1"/>
+  </symbol>
+</svg>
+
+<main>
+  <header>
+    <svg class="logo" aria-hidden="true"><use href="#bot"/></svg>
+    <div class="name">
+      <h1>CocoRover</h1>
+      <p class="by">powered by FikraKit</p>
+      <p data-t="subtitle"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Bahasa / Language">
+      <button type="button" data-lang="id">Indonesia</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+  </header>
+
+  <div class="road">
+    <svg class="walker" aria-hidden="true"><use href="#bot"/></svg>
+    <nav>
+      <a href="#wiring"><span class="dot">1</span><span data-t="m1"></span></a>
+      <a href="#name"><span class="dot">2</span><span data-t="m2"></span></a>
+      <a href="#flash"><span class="dot">3</span><span data-t="m3"></span></a>
+      <a href="#drive"><span class="dot">4</span><span data-t="m4"></span></a>
+    </nav>
+  </div>
+
+  <!-- ===================== 1. WIRING ===================== -->
+  <div id="step-wiring" class="panel">
+    <h2 id="modelTitle" data-t="modelTitle"></h2>
+    <div class="models" role="radiogroup" aria-labelledby="modelTitle">
+      <label class="model">
+        <input type="radio" name="model" value="basic">
+        <svg aria-hidden="true"><use href="#bot"/></svg>
+        <b>CocoRover Basic</b>
+        <span data-t="basicDesc"></span>
+        <span class="pick" data-t="pick"></span>
+        <span class="pick on" data-t="picked"></span>
+      </label>
+      <label class="model">
+        <input type="radio" name="model" value="premium">
+        <svg aria-hidden="true"><use href="#bot-premium"/></svg>
+        <b>CocoRover Premium</b>
+        <span data-t="premiumDesc"></span>
+        <span class="pick" data-t="pick"></span>
+        <span class="pick on" data-t="picked"></span>
+      </label>
+    </div>
+
+    <h2 data-t="wireTitle"></h2>
+    <div class="care">
+      <h3 data-t="careTitle"></h3>
+      <ul>
+        <li data-t="care1"></li>
+        <li data-t="care2"></li>
+        <li data-t="care3"></li>
+        <li data-t="care4"></li>
+        <li class="premium-only" data-t="care5"></li>
+      </ul>
+    </div>
+
+    <h3 data-t="partsTitle"></h3>
+    <ul class="parts">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-esp"/></svg><span data-t="partEsp"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-driver"/></svg><span data-t="partDriver"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-motor"/></svg><span data-t="partMotor"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-caster"/></svg><span data-t="partCaster"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg><span data-t="partBattery"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-module"/></svg><span data-t="partModule"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-switch"/></svg><span data-t="partSwitch"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-wires"/></svg><span data-t="partWires"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg><span data-t="partCap"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-chassis"/></svg><span data-t="partChassis"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span data-t="partPhone"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-laptop"/></svg><span data-t="partLaptop"></span></li>
+      <li class="premium-only"><svg class="icon" aria-hidden="true"><use href="#i-oled"/></svg><em>Premium</em><span data-t="partOled"></span></li>
+      <li class="premium-only"><svg class="icon" aria-hidden="true"><use href="#i-amp"/></svg><em>Premium</em><span data-t="partAmp"></span></li>
+      <li class="premium-only"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg><em>Premium</em><span data-t="partSpeaker"></span></li>
+    </ul>
+    <details>
+      <summary data-t="teacherModule"></summary>
+      <p data-t="moduleNote"></p>
+    </details>
+    <details class="premium-only">
+      <summary data-t="teacherPremium"></summary>
+      <ul>
+        <li data-t="prem1"></li>
+        <li data-t="prem2"></li>
+        <li data-t="prem3"></li>
+        <li data-t="prem4"></li>
+      </ul>
+    </details>
+
+    <h3 data-t="connectTitle"></h3>
+    <p data-t="connectHint"></p>
+    <div class="wiring">
+      <div class="diagram">
+        <svg id="diagram" viewBox="0 0 790 480" role="img" data-t-aria="diagramAlt">
+          <g id="wires">
+            <path class="w" data-w="batP" stroke="#e5484d" d="M200 55H280"/>
+            <path class="w" data-w="batN" stroke="#14213d" d="M200 95H280"/>
+            <path class="w" data-w="outSw" stroke="#f08c00" d="M340 150V165"/>
+            <path class="w" data-w="sw5v" stroke="#f08c00" d="M340 195V215H250V270"/>
+            <path class="w" data-w="swDrv" stroke="#f08c00" d="M340 195V215H630V270"/>
+            <path class="w" data-w="gndEsp" stroke="#14213d" d="M420 150V205a10 10 0 0 1 0 20V245H350V270"/>
+            <path class="w" data-w="gndDrv" stroke="#14213d" d="M420 150V205a10 10 0 0 1 0 20V245H560V270"/>
+            <path class="w" data-w="in1" stroke="#2563eb" d="M390 330H520"/>
+            <path class="w" data-w="in2" stroke="#1f8a52" d="M390 365H520"/>
+            <path class="w" data-w="in3" stroke="#8b3fd1" d="M390 400H520"/>
+            <path class="w" data-w="in4" stroke="#d6418c" d="M390 435H520"/>
+            <path class="w" data-w="motA" stroke="#0d9488" d="M670 330H722M670 354H722"/>
+            <path class="w" data-w="motB" stroke="#0d9488" d="M670 410H722M670 434H722"/>
+            <path class="w" data-w="cap" stroke="#7b8794" d="M560 258H589M601 258H630M589 250V266M601 250V266"/>
+            <path class="w premium-only" data-w="oledGnd" stroke="#14213d" d="M130 262V245H240a10 10 0 0 1 20 0H350"/>
+            <path class="w premium-only" data-w="oledVcc" stroke="#e5484d" d="M160 300H210"/>
+            <path class="w premium-only" data-w="sda" stroke="#0891b2" d="M160 320H210"/>
+            <path class="w premium-only" data-w="scl" stroke="#a16207" d="M160 340H210"/>
+            <path class="w premium-only" data-w="ampVin" stroke="#f08c00" d="M40 380H24V215H340"/>
+            <path class="w premium-only" data-w="ampGnd" stroke="#14213d" d="M40 398H12V245H17a7 7 0 0 1 14 0H240a10 10 0 0 1 20 0H350"/>
+            <path class="w premium-only" data-w="bclk" stroke="#be185d" d="M160 396H210"/>
+            <path class="w premium-only" data-w="lrc" stroke="#4d7c0f" d="M160 420H210"/>
+            <path class="w premium-only" data-w="din" stroke="#7c3aed" d="M160 444H210"/>
+            <path class="w premium-only" data-w="spk" stroke="#64748b" d="M88 476V496M112 476V496"/>
+          </g>
+
+          <rect class="bd" x="30" y="30" width="170" height="90" rx="22" fill="#1f8a52"/>
+          <text class="nm" x="108" y="70" data-t="sBattery"></text>
+          <text class="pin mid" x="108" y="94" data-t="sVolt"></text>
+          <text class="nm" x="186" y="61">+</text>
+          <text class="nm" x="186" y="101">−</text>
+
+          <rect class="bd" x="474" y="52" width="18" height="32" rx="4" fill="#cbd5e1"/>
+          <text class="pin out" x="500" y="73" data-t="sCharge"></text>
+          <rect class="bd" x="280" y="20" width="200" height="130" rx="14" fill="#2563eb"/>
+          <text class="nm" x="383" y="61">Charger + step-up</text>
+          <text class="pin mid" x="383" y="85" data-t="sOut"></text>
+          <text class="pin" x="289" y="60">B+</text>
+          <text class="pin" x="289" y="100">B−</text>
+          <text class="pin mid" x="340" y="139">OUT+</text>
+          <text class="pin mid" x="420" y="139">OUT−</text>
+
+          <rect class="bd" x="318" y="165" width="44" height="30" rx="8" fill="#ffc928"/>
+          <circle cx="340" cy="180" r="6" fill="#14213d"/>
+          <text class="pin out end" x="310" y="185" data-t="sSwitch"></text>
+          <circle cx="340" cy="215" r="7" fill="#f08c00"/>
+          <circle cx="420" cy="245" r="7" fill="#14213d"/>
+          <text class="pin out" x="640" y="263">470 µF</text>
+
+          <rect class="bd" x="210" y="270" width="180" height="200" rx="14" fill="#334155"/>
+          <text class="pin mid" x="250" y="290">5V</text>
+          <text class="pin mid" x="350" y="290">GND</text>
+          <text class="nm" x="290" y="364">ESP32-C3</text>
+          <text class="pin mid" x="290" y="383" data-t="sBrain"></text>
+          <text class="pin end" x="382" y="335">GPIO4</text>
+          <text class="pin end" x="382" y="370">GPIO5</text>
+          <text class="pin end" x="382" y="405">GPIO6</text>
+          <text class="pin end" x="382" y="440">GPIO7</text>
+
+          <rect class="bd" x="520" y="270" width="150" height="200" rx="14" fill="#c0262c"/>
+          <text class="pin mid" x="560" y="290">−</text>
+          <text class="pin mid" x="630" y="290">+</text>
+          <text class="nm" x="595" y="314">Mini L298N</text>
+          <text class="pin" x="529" y="335">IN1</text>
+          <text class="pin" x="529" y="370">IN2</text>
+          <text class="pin" x="529" y="405">IN3</text>
+          <text class="pin" x="529" y="440">IN4</text>
+          <text class="pin end" x="662" y="347">MOTOR-A</text>
+          <text class="pin end" x="662" y="427">MOTOR-B</text>
+
+          <circle class="bd" cx="748" cy="342" r="32" fill="#ffc928"/>
+          <text class="nm out" style="fill:#14213d" x="748" y="348" data-t="sLeft"></text>
+          <circle class="bd" cx="748" cy="422" r="32" fill="#ffc928"/>
+          <text class="nm out" style="fill:#14213d" x="748" y="428" data-t="sRight"></text>
+
+          <g class="premium-only">
+            <circle cx="350" cy="245" r="6" fill="#14213d"/>
+            <text class="pin" x="218" y="305">3V3</text>
+            <text class="pin" x="218" y="325">GPIO10</text>
+            <text class="pin" x="218" y="345">GPIO8</text>
+            <text class="pin" x="218" y="401">GPIO0</text>
+            <text class="pin" x="218" y="425">GPIO1</text>
+            <text class="pin" x="218" y="449">GPIO3</text>
+
+            <rect class="bd" x="40" y="262" width="120" height="93" rx="10" fill="#0e7490"/>
+            <text class="pin mid" x="130" y="279">GND</text>
+            <text class="nm" x="86" y="308">OLED</text>
+            <text class="pin mid" x="86" y="328" data-t="sFace"></text>
+            <text class="pin end" x="153" y="305">VCC</text>
+            <text class="pin end" x="153" y="325">SDA</text>
+            <text class="pin end" x="153" y="345">SCL</text>
+
+            <rect class="bd" x="40" y="362" width="120" height="114" rx="10" fill="#7c3aed"/>
+            <text class="pin" x="47" y="385">VIN</text>
+            <text class="pin" x="47" y="403">GND</text>
+            <text class="pin end" x="153" y="401">BCLK</text>
+            <text class="pin end" x="153" y="425">LRC</text>
+            <text class="pin end" x="153" y="449">DIN</text>
+            <text class="pin mid" x="100" y="469">MAX98357A</text>
+
+            <circle class="bd" cx="100" cy="524" r="30" fill="#334155"/>
+            <circle cx="100" cy="524" r="14" fill="#cbd5e1"/>
+            <circle cx="100" cy="524" r="5" fill="#14213d"/>
+            <text class="pin out" x="140" y="529">speaker</text>
+          </g>
+        </svg>
+      </div>
+      <ul id="wireList" class="wires"></ul>
+    </div>
+    <div class="row">
+      <div id="count" class="msg" aria-live="polite"></div>
+      <button type="button" id="resetWires" class="btn alt" data-t="startOver"></button>
+    </div>
+    <div class="pager"><a class="btn next" href="#name" data-t="next"></a></div>
+  </div>
+
+  <!-- ===================== 2. NAME AND PIN ===================== -->
+  <div id="step-name" class="panel" hidden>
+    <h2 data-t="nameTitle"></h2>
+    <p data-t="nameIntro"></p>
+    <label for="robotName" data-t="nameLabel"></label>
+    <div class="prefixed"><span>CocoRover-</span><input id="robotName" type="text" maxlength="22" placeholder="01" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p data-t="nameHint"></p>
+    <label for="pin" data-t="pinLabel"></label>
+    <div class="row">
+      <input id="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off">
+      <button type="button" id="newRobot" class="btn alt" data-t="newRobot"></button>
+    </div>
+    <p data-t="pinHint"></p>
+    <div id="configMsg" class="msg bad" aria-live="polite"></div>
+    <details>
+      <summary data-t="teacherName"></summary>
+      <ul>
+        <li data-t="class1"></li>
+        <li data-t="class2"></li>
+        <li data-t="class3"></li>
+      </ul>
+    </details>
+    <div class="pager"><a class="btn alt" href="#wiring" data-t="back"></a><a class="btn next" id="toFlash" href="#flash" data-t="next"></a></div>
+  </div>
+
+  <!-- ===================== 3. FLASH ===================== -->
+  <div id="step-flash" class="panel" hidden>
+    <h2 data-t="flashTitle"></h2>
+    <ol class="todo">
+      <li data-t="flash1"></li>
+      <li data-t="flash2"></li>
+      <li data-t="flash3"></li>
+    </ol>
+    <div id="summary" class="msg note"></div>
+    <div id="fileMsg" class="msg" aria-live="polite"></div>
+    <p id="unsupported" class="msg bad" data-t="unsupported" hidden></p>
+    <div class="row">
+      <button type="button" id="flashBtn" class="btn big" data-t="load" disabled></button>
+    </div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <div id="flashMsg" class="msg" aria-live="polite"></div>
+    <div id="result" hidden>
+      <h3 id="resultTitle"></h3>
+      <p id="resultText"></p>
+    </div>
+    <div class="row">
+      <button type="button" id="read" class="btn alt" data-t="check"></button>
+      <button type="button" id="download" class="btn alt" data-t="download" disabled></button>
+    </div>
+    <details id="custom">
+      <summary data-t="teacherTools"></summary>
+      <p data-t="bootHint"></p>
+      <p data-t="chooseFile"></p>
+      <p><input id="file" type="file" accept=".bin"></p>
+      <p data-t="logTitle"></p>
+      <pre id="log"></pre>
+    </details>
+    <div class="pager"><a class="btn alt" href="#name" data-t="back"></a><a class="btn next" href="#drive" data-t="next"></a></div>
+  </div>
+
+  <!-- ===================== 4. DRIVE ===================== -->
+  <div id="step-drive" class="panel" hidden>
+    <h2 data-t="driveTitle"></h2>
+    <h3 data-t="scanTitle"></h3>
+    <p id="stickerMsg"></p>
+    <div id="staleMsg" class="msg bad" aria-live="polite"></div>
+    <div id="stickerBox">
+      <div id="sticker" class="sticker">
+        <div class="sticker-head">
+          <svg aria-hidden="true"><use id="stickerBot" href="#bot"/></svg>
+          <div>
+            <div id="stickerName" class="sticker-name"></div>
+            <div>PIN <span id="stickerPin" class="sticker-pin"></span></div>
+            <div class="sticker-model"><span id="stickerModel"></span>, powered by FikraKit</div>
+          </div>
+        </div>
+        <div class="qrs">
+          <figure><div id="qrWifi" class="qr"></div><figcaption data-t="qrWifi"></figcaption></figure>
+          <figure><div id="qrPage" class="qr"></div><figcaption data-t="qrPage"></figcaption></figure>
+        </div>
+        <div class="sticker-foot" data-t="orType"></div>
+      </div>
+      <div class="row"><button type="button" id="print" class="btn" data-t="print"></button></div>
+    </div>
+
+    <h3 data-t="phoneTitle"></h3>
+    <ol class="todo">
+      <li data-t="drive1"></li>
+      <li data-t="drive2"></li>
+      <li id="drive3" data-t="drive3"></li>
+      <li data-t="drive4"></li>
+    </ol>
+    <div class="tip"><p data-t="noScan"></p><p data-t="noInternet"></p></div>
+    <div class="row"><button type="button" id="works" class="btn big" data-t="works"></button></div>
+    <div id="worksMsg" class="msg ok" aria-live="polite"></div>
+
+    <h3 data-t="remoteTitle"></h3>
+    <p data-t="remoteHint"></p>
+    <div class="row"><button type="button" id="connect" class="btn" data-t="connect"></button></div>
+    <div id="driveMsg" class="msg" aria-live="polite"></div>
+
+    <div class="pad">
+      <span></span><button type="button" class="btn" data-d="F" disabled>▲&#xFE0E;<small data-t="fwd"></small></button><span></span>
+      <button type="button" class="btn" data-d="L" disabled>◀&#xFE0E;<small data-t="left"></small></button>
+      <svg id="face" class="face" data-look="S" aria-hidden="true"><use id="faceBot" href="#bot"/></svg>
+      <button type="button" class="btn" data-d="R" disabled>▶&#xFE0E;<small data-t="right"></small></button>
+      <span></span><button type="button" class="btn" data-d="B" disabled>▼&#xFE0E;<small data-t="backward"></small></button><span></span>
+    </div>
+    <label for="speed"><span data-t="speed"></span>: <span id="speedValue">80</span>%</label>
+    <input id="speed" type="range" min="60" max="100" value="80">
+    <p data-t="holdHint"></p>
+
+    <div class="premium-only">
+      <h3 data-t="talkTitle"></h3>
+      <div class="talk">
+        <button type="button" class="btn alt" data-say="0" data-t="say0" disabled></button>
+        <button type="button" class="btn alt" data-say="1" data-t="say1" disabled></button>
+        <button type="button" class="btn alt" data-say="2" data-t="say2" disabled></button>
+        <button type="button" class="btn alt" data-say="3" data-t="say3" disabled></button>
+        <button type="button" class="btn alt" data-say="4" data-t="say4" disabled></button>
+        <button type="button" class="btn alt" data-say="5" data-t="say5" disabled></button>
+      </div>
+      <div class="moods">
+        <button type="button" class="btn alt" data-mood="happy" data-t-aria="moodHappy" disabled>&#128578;</button>
+        <button type="button" class="btn alt" data-mood="love" data-t-aria="moodLove" disabled>&#10084;&#65039;</button>
+        <button type="button" class="btn alt" data-mood="wow" data-t-aria="moodWow" disabled>&#128558;</button>
+        <button type="button" class="btn alt" data-mood="sleep" data-t-aria="moodSleep" disabled>&#128564;</button>
+      </div>
+    </div>
+
+    <div class="care">
+      <h3 data-t="chargeTitle"></h3>
+      <ul>
+        <li data-t="charge1"></li>
+        <li data-t="charge2"></li>
+        <li data-t="charge3"></li>
+      </ul>
+    </div>
+    <div class="pager"><a class="btn alt" href="#flash" data-t="back"></a></div>
+  </div>
+
+  <details>
+    <summary data-t="helpTitle"></summary>
+    <table>
+      <tr><td data-t="p1"></td><td data-t="s1"></td></tr>
+      <tr><td data-t="p2"></td><td data-t="s2"></td></tr>
+      <tr><td data-t="p3"></td><td data-t="s3"></td></tr>
+      <tr><td data-t="p4"></td><td data-t="s4"></td></tr>
+      <tr><td data-t="p5"></td><td data-t="s5"></td></tr>
+      <tr><td data-t="p6"></td><td data-t="s6"></td></tr>
+      <tr><td data-t="p7"></td><td data-t="s7"></td></tr>
+      <tr><td data-t="p8"></td><td data-t="s8"></td></tr>
+      <tr><td data-t="p9"></td><td data-t="s9"></td></tr>
+      <tr class="premium-only"><td data-t="p10"></td><td data-t="s10"></td></tr>
+      <tr class="premium-only"><td data-t="p11"></td><td data-t="s11"></td></tr>
+    </table>
+  </details>
+</main>
+<div id="printArea"></div>
+
+<!-- QR Code Generator for JavaScript 2.0.4, (c) 2009 Kazuhiko Arase, MIT licence.
+     "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. Built in so the codes work offline. -->
+<script>(()=>{var v=function(w,x){let s=w,l=j[x],e=null,t=0,u=null,p=[],y={},h=function(r,c){t=s*4+17,e=(function(n){let f=new Array(n);for(let i=0;i<n;i+=1){f[i]=new Array(n);for(let g=0;g<n;g+=1)f[i][g]=null}return f})(t),a(0,0),a(t-7,0),a(0,t-7),D(),P(),I(r,c),s>=7&&E(r),u==null&&(u=$(s,l,p)),m(u,c)},a=function(r,c){for(let n=-1;n<=7;n+=1)if(!(r+n<=-1||t<=r+n))for(let f=-1;f<=7;f+=1)c+f<=-1||t<=c+f||(0<=n&&n<=6&&(f==0||f==6)||0<=f&&f<=6&&(n==0||n==6)||2<=n&&n<=4&&2<=f&&f<=4?e[r+n][c+f]=!0:e[r+n][c+f]=!1)},_=function(){let r=0,c=0;for(let n=0;n<8;n+=1){h(!0,n);let f=O.getLostPoint(y);(n==0||r>f)&&(r=f,c=n)}return c},P=function(){for(let r=8;r<t-8;r+=1)e[r][6]==null&&(e[r][6]=r%2==0);for(let r=8;r<t-8;r+=1)e[6][r]==null&&(e[6][r]=r%2==0)},D=function(){let r=O.getPatternPosition(s);for(let c=0;c<r.length;c+=1)for(let n=0;n<r.length;n+=1){let f=r[c],i=r[n];if(e[f][i]==null)for(let g=-2;g<=2;g+=1)for(let A=-2;A<=2;A+=1)g==-2||g==2||A==-2||A==2||g==0&&A==0?e[f+g][i+A]=!0:e[f+g][i+A]=!1}},E=function(r){let c=O.getBCHTypeNumber(s);for(let n=0;n<18;n+=1){let f=!r&&(c>>n&1)==1;e[Math.floor(n/3)][n%3+t-8-3]=f}for(let n=0;n<18;n+=1){let f=!r&&(c>>n&1)==1;e[n%3+t-8-3][Math.floor(n/3)]=f}},I=function(r,c){let n=l<<3|c,f=O.getBCHTypeInfo(n);for(let i=0;i<15;i+=1){let g=!r&&(f>>i&1)==1;i<6?e[i][8]=g:i<8?e[i+1][8]=g:e[t-15+i][8]=g}for(let i=0;i<15;i+=1){let g=!r&&(f>>i&1)==1;i<8?e[8][t-i-1]=g:i<9?e[8][15-i-1+1]=g:e[8][15-i-1]=g}e[t-8][8]=!r},m=function(r,c){let n=-1,f=t-1,i=7,g=0,A=O.getMaskFunction(c);for(let B=t-1;B>0;B-=2)for(B==6&&(B-=1);;){for(let M=0;M<2;M+=1)if(e[f][B-M]==null){let T=!1;g<r.length&&(T=(r[g]>>>i&1)==1),A(f,B-M)&&(T=!T),e[f][B-M]=T,i-=1,i==-1&&(g+=1,i=7)}if(f+=n,f<0||t<=f){f-=n,n=-n;break}}},Z=function(r,c){let n=0,f=0,i=0,g=new Array(c.length),A=new Array(c.length);for(let b=0;b<c.length;b+=1){let C=c[b].dataCount,L=c[b].totalCount-C;f=Math.max(f,C),i=Math.max(i,L),g[b]=new Array(C);for(let R=0;R<g[b].length;R+=1)g[b][R]=255&r.getBuffer()[R+n];n+=C;let Q=O.getErrorCorrectPolynomial(L),F=K(g[b],Q.getLength()-1).mod(Q);A[b]=new Array(Q.getLength()-1);for(let R=0;R<A[b].length;R+=1){let S=R+F.getLength()-A[b].length;A[b][R]=S>=0?F.getAt(S):0}}let B=0;for(let b=0;b<c.length;b+=1)B+=c[b].totalCount;let M=new Array(B),T=0;for(let b=0;b<f;b+=1)for(let C=0;C<c.length;C+=1)b<g[C].length&&(M[T]=g[C][b],T+=1);for(let b=0;b<i;b+=1)for(let C=0;C<c.length;C+=1)b<A[C].length&&(M[T]=A[C][b],T+=1);return M},$=function(r,c,n){let f=Y.getRSBlocks(r,c),i=G();for(let A=0;A<n.length;A+=1){let B=n[A];i.put(B.getMode(),4),i.put(B.getLength(),O.getLengthInBits(B.getMode(),r)),B.write(i)}let g=0;for(let A=0;A<f.length;A+=1)g+=f[A].dataCount;if(i.getLengthInBits()>g*8)throw"code length overflow. ("+i.getLengthInBits()+">"+g*8+")";for(i.getLengthInBits()+4<=g*8&&i.put(0,4);i.getLengthInBits()%8!=0;)i.putBit(!1);for(;!(i.getLengthInBits()>=g*8||(i.put(236,8),i.getLengthInBits()>=g*8));)i.put(17,8);return Z(i,f)};y.addData=function(r,c){c=c||"Byte";let n=null;switch(c){case"Numeric":n=V(r);break;case"Alphanumeric":n=q(r);break;case"Byte":n=z(r);break;case"Kanji":n=tt(r);break;default:throw"mode:"+c}p.push(n),u=null},y.isDark=function(r,c){if(r<0||t<=r||c<0||t<=c)throw r+","+c;return e[r][c]},y.getModuleCount=function(){return t},y.make=function(){if(s<1){let r=1;for(;r<40;r++){let c=Y.getRSBlocks(r,l),n=G();for(let i=0;i<p.length;i++){let g=p[i];n.put(g.getMode(),4),n.put(g.getLength(),O.getLengthInBits(g.getMode(),r)),g.write(n)}let f=0;for(let i=0;i<c.length;i++)f+=c[i].dataCount;if(n.getLengthInBits()<=f*8)break}s=r}h(!1,_())},y.createTableTag=function(r,c){r=r||2,c=typeof c=="undefined"?r*4:c;let n="";n+='<table style="',n+=" border-width: 0px; border-style: none;",n+=" border-collapse: collapse;",n+=" padding: 0px; margin: "+c+"px;",n+='">',n+="<tbody>";for(let f=0;f<y.getModuleCount();f+=1){n+="<tr>";for(let i=0;i<y.getModuleCount();i+=1)n+='<td style="',n+=" border-width: 0px; border-style: none;",n+=" border-collapse: collapse;",n+=" padding: 0px; margin: 0px;",n+=" width: "+r+"px;",n+=" height: "+r+"px;",n+=" background-color: ",n+=y.isDark(f,i)?"#000000":"#ffffff",n+=";",n+='"/>';n+="</tr>"}return n+="</tbody>",n+="</table>",n},y.createSvgTag=function(r,c,n,f){let i={};typeof arguments[0]=="object"&&(i=arguments[0],r=i.cellSize,c=i.margin,n=i.alt,f=i.title),r=r||2,c=typeof c=="undefined"?r*4:c,n=typeof n=="string"?{text:n}:n||{},n.text=n.text||null,n.id=n.text?n.id||"qrcode-description":null,f=typeof f=="string"?{text:f}:f||{},f.text=f.text||null,f.id=f.text?f.id||"qrcode-title":null;let g=y.getModuleCount()*r+c*2,A,B,M,T,b="",C;for(C="l"+r+",0 0,"+r+" -"+r+",0 0,-"+r+"z ",b+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',b+=i.scalable?"":' width="'+g+'px" height="'+g+'px"',b+=' viewBox="0 0 '+g+" "+g+'" ',b+=' preserveAspectRatio="xMinYMin meet"',b+=f.text||n.text?' role="img" aria-labelledby="'+U([f.id,n.id].join(" ").trim())+'"':"",b+=">",b+=f.text?'<title id="'+U(f.id)+'">'+U(f.text)+"</title>":"",b+=n.text?'<description id="'+U(n.id)+'">'+U(n.text)+"</description>":"",b+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',b+='<path d="',M=0;M<y.getModuleCount();M+=1)for(T=M*r+c,A=0;A<y.getModuleCount();A+=1)y.isDark(M,A)&&(B=A*r+c,b+="M"+B+","+T+C);return b+='" stroke="transparent" fill="black"/>',b+="</svg>",b},y.createDataURL=function(r,c){r=r||2,c=typeof c=="undefined"?r*4:c;let n=y.getModuleCount()*r+c*2,f=c,i=n-c;return ot(n,n,function(g,A){if(f<=g&&g<i&&f<=A&&A<i){let B=Math.floor((g-f)/r),M=Math.floor((A-f)/r);return y.isDark(M,B)?0:1}else return 1})},y.createImgTag=function(r,c,n){r=r||2,c=typeof c=="undefined"?r*4:c;let f=y.getModuleCount()*r+c*2,i="";return i+="<img",i+=' src="',i+=y.createDataURL(r,c),i+='"',i+=' width="',i+=f,i+='"',i+=' height="',i+=f,i+='"',n&&(i+=' alt="',i+=U(n),i+='"'),i+="/>",i};let U=function(r){let c="";for(let n=0;n<r.length;n+=1){let f=r.charAt(n);switch(f){case"<":c+="&lt;";break;case">":c+="&gt;";break;case"&":c+="&amp;";break;case'"':c+="&quot;";break;default:c+=f;break}}return c},W=function(r){r=typeof r=="undefined"?2:r;let n=y.getModuleCount()*1+r*2,f=r,i=n-r,g,A,B,M,T,b={"\u2588\u2588":"\u2588","\u2588 ":"\u2580"," \u2588":"\u2584","  ":" "},C={"\u2588\u2588":"\u2580","\u2588 ":"\u2580"," \u2588":" ","  ":" "},L="";for(g=0;g<n;g+=2){for(B=Math.floor((g-f)/1),M=Math.floor((g+1-f)/1),A=0;A<n;A+=1)T="\u2588",f<=A&&A<i&&f<=g&&g<i&&y.isDark(B,Math.floor((A-f)/1))&&(T=" "),f<=A&&A<i&&f<=g+1&&g+1<i&&y.isDark(M,Math.floor((A-f)/1))?T+=" ":T+="\u2588",L+=r<1&&g+1>=i?C[T]:b[T];L+=`
+`}return n%2&&r>0?L.substring(0,L.length-n-1)+Array(n+1).join("\u2580"):L.substring(0,L.length-1)};return y.createASCII=function(r,c){if(r=r||1,r<2)return W(c);r-=1,c=typeof c=="undefined"?r*2:c;let n=y.getModuleCount()*r+c*2,f=c,i=n-c,g,A,B,M,T=Array(r+1).join("\u2588\u2588"),b=Array(r+1).join("  "),C="",L="";for(g=0;g<n;g+=1){for(B=Math.floor((g-f)/r),L="",A=0;A<n;A+=1)M=1,f<=A&&A<i&&f<=g&&g<i&&y.isDark(B,Math.floor((A-f)/r))&&(M=0),L+=M?T:b;for(B=0;B<r;B+=1)C+=L+`
+`}return C.substring(0,C.length-1)},y.renderTo2dContext=function(r,c){c=c||2;let n=y.getModuleCount();for(let f=0;f<n;f++)for(let i=0;i<n;i++)r.fillStyle=y.isDark(f,i)?"black":"white",r.fillRect(i*c,f*c,c,c)},y};v.stringToBytes=function(w){let x=[];for(let d=0;d<w.length;d+=1){let o=w.charCodeAt(d);x.push(o&255)}return x};v.createStringToBytes=function(w,x){let d=(function(){let s=nt(w),l=function(){let u=s.read();if(u==-1)throw"eof";return u},e=0,t={};for(;;){let u=s.read();if(u==-1)break;let p=l(),y=l(),h=l(),a=String.fromCharCode(u<<8|p),_=y<<8|h;t[a]=_,e+=1}if(e!=x)throw e+" != "+x;return t})(),o=63;return function(s){let l=[];for(let e=0;e<s.length;e+=1){let t=s.charCodeAt(e);if(t<128)l.push(t);else{let u=d[s.charAt(e)];typeof u=="number"?(u&255)==u?l.push(u):(l.push(u>>>8),l.push(u&255)):l.push(o)}}return l}};var k={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},j={L:1,M:0,Q:3,H:2},N={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},O=(function(){let w=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],x=1335,d=7973,o=21522,s={},l=function(e){let t=0;for(;e!=0;)t+=1,e>>>=1;return t};return s.getBCHTypeInfo=function(e){let t=e<<10;for(;l(t)-l(x)>=0;)t^=x<<l(t)-l(x);return(e<<10|t)^o},s.getBCHTypeNumber=function(e){let t=e<<12;for(;l(t)-l(d)>=0;)t^=d<<l(t)-l(d);return e<<12|t},s.getPatternPosition=function(e){return w[e-1]},s.getMaskFunction=function(e){switch(e){case N.PATTERN000:return function(t,u){return(t+u)%2==0};case N.PATTERN001:return function(t,u){return t%2==0};case N.PATTERN010:return function(t,u){return u%3==0};case N.PATTERN011:return function(t,u){return(t+u)%3==0};case N.PATTERN100:return function(t,u){return(Math.floor(t/2)+Math.floor(u/3))%2==0};case N.PATTERN101:return function(t,u){return t*u%2+t*u%3==0};case N.PATTERN110:return function(t,u){return(t*u%2+t*u%3)%2==0};case N.PATTERN111:return function(t,u){return(t*u%3+(t+u)%2)%2==0};default:throw"bad maskPattern:"+e}},s.getErrorCorrectPolynomial=function(e){let t=K([1],0);for(let u=0;u<e;u+=1)t=t.multiply(K([1,H.gexp(u)],0));return t},s.getLengthInBits=function(e,t){if(1<=t&&t<10)switch(e){case k.MODE_NUMBER:return 10;case k.MODE_ALPHA_NUM:return 9;case k.MODE_8BIT_BYTE:return 8;case k.MODE_KANJI:return 8;default:throw"mode:"+e}else if(t<27)switch(e){case k.MODE_NUMBER:return 12;case k.MODE_ALPHA_NUM:return 11;case k.MODE_8BIT_BYTE:return 16;case k.MODE_KANJI:return 10;default:throw"mode:"+e}else if(t<41)switch(e){case k.MODE_NUMBER:return 14;case k.MODE_ALPHA_NUM:return 13;case k.MODE_8BIT_BYTE:return 16;case k.MODE_KANJI:return 12;default:throw"mode:"+e}else throw"type:"+t},s.getLostPoint=function(e){let t=e.getModuleCount(),u=0;for(let h=0;h<t;h+=1)for(let a=0;a<t;a+=1){let _=0,P=e.isDark(h,a);for(let D=-1;D<=1;D+=1)if(!(h+D<0||t<=h+D))for(let E=-1;E<=1;E+=1)a+E<0||t<=a+E||D==0&&E==0||P==e.isDark(h+D,a+E)&&(_+=1);_>5&&(u+=3+_-5)}for(let h=0;h<t-1;h+=1)for(let a=0;a<t-1;a+=1){let _=0;e.isDark(h,a)&&(_+=1),e.isDark(h+1,a)&&(_+=1),e.isDark(h,a+1)&&(_+=1),e.isDark(h+1,a+1)&&(_+=1),(_==0||_==4)&&(u+=3)}for(let h=0;h<t;h+=1)for(let a=0;a<t-6;a+=1)e.isDark(h,a)&&!e.isDark(h,a+1)&&e.isDark(h,a+2)&&e.isDark(h,a+3)&&e.isDark(h,a+4)&&!e.isDark(h,a+5)&&e.isDark(h,a+6)&&(u+=40);for(let h=0;h<t;h+=1)for(let a=0;a<t-6;a+=1)e.isDark(a,h)&&!e.isDark(a+1,h)&&e.isDark(a+2,h)&&e.isDark(a+3,h)&&e.isDark(a+4,h)&&!e.isDark(a+5,h)&&e.isDark(a+6,h)&&(u+=40);let p=0;for(let h=0;h<t;h+=1)for(let a=0;a<t;a+=1)e.isDark(a,h)&&(p+=1);let y=Math.abs(100*p/t/t-50)/5;return u+=y*10,u},s})(),H=(function(){let w=new Array(256),x=new Array(256);for(let o=0;o<8;o+=1)w[o]=1<<o;for(let o=8;o<256;o+=1)w[o]=w[o-4]^w[o-5]^w[o-6]^w[o-8];for(let o=0;o<255;o+=1)x[w[o]]=o;let d={};return d.glog=function(o){if(o<1)throw"glog("+o+")";return x[o]},d.gexp=function(o){for(;o<0;)o+=255;for(;o>=256;)o-=255;return w[o]},d})(),K=function(w,x){if(typeof w.length=="undefined")throw w.length+"/"+x;let d=(function(){let s=0;for(;s<w.length&&w[s]==0;)s+=1;let l=new Array(w.length-s+x);for(let e=0;e<w.length-s;e+=1)l[e]=w[e+s];return l})(),o={};return o.getAt=function(s){return d[s]},o.getLength=function(){return d.length},o.multiply=function(s){let l=new Array(o.getLength()+s.getLength()-1);for(let e=0;e<o.getLength();e+=1)for(let t=0;t<s.getLength();t+=1)l[e+t]^=H.gexp(H.glog(o.getAt(e))+H.glog(s.getAt(t)));return K(l,0)},o.mod=function(s){if(o.getLength()-s.getLength()<0)return o;let l=H.glog(o.getAt(0))-H.glog(s.getAt(0)),e=new Array(o.getLength());for(let t=0;t<o.getLength();t+=1)e[t]=o.getAt(t);for(let t=0;t<s.getLength();t+=1)e[t]^=H.gexp(H.glog(s.getAt(t))+l);return K(e,0).mod(s)},o},Y=(function(){let w=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],x=function(s,l){let e={};return e.totalCount=s,e.dataCount=l,e},d={},o=function(s,l){switch(l){case j.L:return w[(s-1)*4+0];case j.M:return w[(s-1)*4+1];case j.Q:return w[(s-1)*4+2];case j.H:return w[(s-1)*4+3];default:return}};return d.getRSBlocks=function(s,l){let e=o(s,l);if(typeof e=="undefined")throw"bad rs block @ typeNumber:"+s+"/errorCorrectionLevel:"+l;let t=e.length/3,u=[];for(let p=0;p<t;p+=1){let y=e[p*3+0],h=e[p*3+1],a=e[p*3+2];for(let _=0;_<y;_+=1)u.push(x(h,a))}return u},d})(),G=function(){let w=[],x=0,d={};return d.getBuffer=function(){return w},d.getAt=function(o){let s=Math.floor(o/8);return(w[s]>>>7-o%8&1)==1},d.put=function(o,s){for(let l=0;l<s;l+=1)d.putBit((o>>>s-l-1&1)==1)},d.getLengthInBits=function(){return x},d.putBit=function(o){let s=Math.floor(x/8);w.length<=s&&w.push(0),o&&(w[s]|=128>>>x%8),x+=1},d},V=function(w){let x=k.MODE_NUMBER,d=w,o={};o.getMode=function(){return x},o.getLength=function(e){return d.length},o.write=function(e){let t=d,u=0;for(;u+2<t.length;)e.put(s(t.substring(u,u+3)),10),u+=3;u<t.length&&(t.length-u==1?e.put(s(t.substring(u,u+1)),4):t.length-u==2&&e.put(s(t.substring(u,u+2)),7))};let s=function(e){let t=0;for(let u=0;u<e.length;u+=1)t=t*10+l(e.charAt(u));return t},l=function(e){if("0"<=e&&e<="9")return e.charCodeAt(0)-48;throw"illegal char :"+e};return o},q=function(w){let x=k.MODE_ALPHA_NUM,d=w,o={};o.getMode=function(){return x},o.getLength=function(l){return d.length},o.write=function(l){let e=d,t=0;for(;t+1<e.length;)l.put(s(e.charAt(t))*45+s(e.charAt(t+1)),11),t+=2;t<e.length&&l.put(s(e.charAt(t)),6)};let s=function(l){if("0"<=l&&l<="9")return l.charCodeAt(0)-48;if("A"<=l&&l<="Z")return l.charCodeAt(0)-65+10;switch(l){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+l}};return o},z=function(w){let x=k.MODE_8BIT_BYTE,d=w,o=v.stringToBytes(w),s={};return s.getMode=function(){return x},s.getLength=function(l){return o.length},s.write=function(l){for(let e=0;e<o.length;e+=1)l.put(o[e],8)},s},tt=function(w){let x=k.MODE_KANJI,d=w,o=v.stringToBytes;(function(e,t){let u=o(e);if(u.length!=2||(u[0]<<8|u[1])!=t)throw"sjis not supported."})("\u53CB",38726);let s=o(w),l={};return l.getMode=function(){return x},l.getLength=function(e){return~~(s.length/2)},l.write=function(e){let t=s,u=0;for(;u+1<t.length;){let p=(255&t[u])<<8|255&t[u+1];if(33088<=p&&p<=40956)p-=33088;else if(57408<=p&&p<=60351)p-=49472;else throw"illegal char at "+(u+1)+"/"+p;p=(p>>>8&255)*192+(p&255),e.put(p,13),u+=2}if(u<t.length)throw"illegal char at "+(u+1)},l},J=function(){let w=[],x={};return x.writeByte=function(d){w.push(d&255)},x.writeShort=function(d){x.writeByte(d),x.writeByte(d>>>8)},x.writeBytes=function(d,o,s){o=o||0,s=s||d.length;for(let l=0;l<s;l+=1)x.writeByte(d[l+o])},x.writeString=function(d){for(let o=0;o<d.length;o+=1)x.writeByte(d.charCodeAt(o))},x.toByteArray=function(){return w},x.toString=function(){let d="";d+="[";for(let o=0;o<w.length;o+=1)o>0&&(d+=","),d+=w[o];return d+="]",d},x},et=function(){let w=0,x=0,d=0,o="",s={},l=function(t){o+=String.fromCharCode(e(t&63))},e=function(t){if(t<0)throw"n:"+t;if(t<26)return 65+t;if(t<52)return 97+(t-26);if(t<62)return 48+(t-52);if(t==62)return 43;if(t==63)return 47;throw"n:"+t};return s.writeByte=function(t){for(w=w<<8|t&255,x+=8,d+=1;x>=6;)l(w>>>x-6),x-=6},s.flush=function(){if(x>0&&(l(w<<6-x),w=0,x=0),d%3!=0){let t=3-d%3;for(let u=0;u<t;u+=1)o+="="}},s.toString=function(){return o},s},nt=function(w){let x=w,d=0,o=0,s=0,l={};l.read=function(){for(;s<8;){if(d>=x.length){if(s==0)return-1;throw"unexpected end of file./"+s}let u=x.charAt(d);if(d+=1,u=="=")return s=0,-1;if(u.match(/^\s$/))continue;o=o<<6|e(u.charCodeAt(0)),s+=6}let t=o>>>s-8&255;return s-=8,t};let e=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(t==43)return 62;if(t==47)return 63;throw"c:"+t};return l},rt=function(w,x){let d=w,o=x,s=new Array(w*x),l={};l.setPixel=function(p,y,h){s[y*d+p]=h},l.write=function(p){p.writeString("GIF87a"),p.writeShort(d),p.writeShort(o),p.writeByte(128),p.writeByte(0),p.writeByte(0),p.writeByte(0),p.writeByte(0),p.writeByte(0),p.writeByte(255),p.writeByte(255),p.writeByte(255),p.writeString(","),p.writeShort(0),p.writeShort(0),p.writeShort(d),p.writeShort(o),p.writeByte(0);let y=2,h=t(y);p.writeByte(y);let a=0;for(;h.length-a>255;)p.writeByte(255),p.writeBytes(h,a,255),a+=255;p.writeByte(h.length-a),p.writeBytes(h,a,h.length-a),p.writeByte(0),p.writeString(";")};let e=function(p){let y=p,h=0,a=0,_={};return _.write=function(P,D){if(P>>>D)throw"length over";for(;h+D>=8;)y.writeByte(255&(P<<h|a)),D-=8-h,P>>>=8-h,a=0,h=0;a=P<<h|a,h=h+D},_.flush=function(){h>0&&y.writeByte(a)},_},t=function(p){let y=1<<p,h=(1<<p)+1,a=p+1,_=u();for(let m=0;m<y;m+=1)_.add(String.fromCharCode(m));_.add(String.fromCharCode(y)),_.add(String.fromCharCode(h));let P=J(),D=e(P);D.write(y,a);let E=0,I=String.fromCharCode(s[E]);for(E+=1;E<s.length;){let m=String.fromCharCode(s[E]);E+=1,_.contains(I+m)?I=I+m:(D.write(_.indexOf(I),a),_.size()<4095&&(_.size()==1<<a&&(a+=1),_.add(I+m)),I=m)}return D.write(_.indexOf(I),a),D.write(h,a),D.flush(),P.toByteArray()},u=function(){let p={},y=0,h={};return h.add=function(a){if(h.contains(a))throw"dup key:"+a;p[a]=y,y+=1},h.size=function(){return y},h.indexOf=function(a){return p[a]},h.contains=function(a){return typeof p[a]!="undefined"},h};return l},ot=function(w,x,d){let o=rt(w,x);for(let t=0;t<x;t+=1)for(let u=0;u<w;u+=1)o.setPixel(u,t,d(u,t));let s=J();o.write(s);let l=et(),e=s.toByteArray();for(let t=0;t<e.length;t+=1)l.writeByte(e[t]);return l.flush(),"data:image/gif;base64,"+l},X=v,st=v.stringToBytes;window.qrcode=X;})();</script>
+<script type="module">
+const ESPTOOL_URL = 'https://cdn.jsdelivr.net/npm/esptool-js@0.7.1/bundle.js';
+const MAGIC = 'RBTCFG3';
+const ROBOT_IP = '192.168.4.1';       // a robot's address on its own Wi-Fi
+const CHIP_ID_C3 = 5;
+const STEPS = ['wiring', 'name', 'flash', 'drive'];
+
+// ---------- words: [Bahasa Indonesia, English] ----------
+const T = {
+  subtitle: ["Rakit robotmu, lalu kendalikan dari HP!", "Build your robot, then drive it from a phone!"],
+  m1: ["Rakit", "Build"], m2: ["Beri nama", "Name it"], m3: ["Isi program", "Load program"], m4: ["Mainkan", "Drive"],
+  next: ["Lanjut", "Next"], back: ["Kembali", "Back"],
+
+  modelTitle: ["Pilih CocoRover-mu", "Choose your CocoRover"],
+  basicDesc: ["Robot yang bisa maju, mundur, belok kiri dan kanan.", "A robot that drives forward, back, left and right."],
+  premiumDesc: ["Semua dari Basic, ditambah wajah di layar dan bisa bicara.", "Everything in Basic, plus a face on a screen and a voice."],
+  pick: ["Pilih ini", "Choose this"], picked: ["Dipilih", "Chosen"],
+  care5: ["Menambah layar atau speaker ke robot yang sudah jadi? Keluarkan baterai dulu.", "Adding the screen or speaker to a finished robot? Take the battery out first."],
+  partOled: ["Layar OLED 0,96″ I2C (SSD1306)", "0.96″ I2C OLED screen (SSD1306)"],
+  partAmp: ["Amplifier suara MAX98357A", "MAX98357A sound amplifier"],
+  partSpeaker: ["Speaker kecil 4 Ω 3 W", "Small 4 Ω 3 W speaker"],
+  teacherPremium: ["Untuk guru: layar, speaker, dan suara", "For teachers: screen, speaker and voice"],
+  prem1: ["Pakai layar 0,96″ dengan chip SSD1306 dan 4 kaki. Layar 1,3″ dengan chip SH1106 tidak cocok.", "Use a 0.96″ screen with the SSD1306 chip and 4 pins. 1.3″ screens with the SH1106 chip do not work."],
+  prem2: ["Ikuti tulisan di layar, bukan urutan kakinya: sebagian layar menukar posisi VCC dan GND.", "Follow the labels printed on the screen, not the pin order: some screens swap VCC and GND."],
+  prem3: ["ESP32-C3 Super Mini hanya punya satu kaki GND. Satukan semua kabel GND di OUT− modul, dengan breadboard mini atau solder.", "An ESP32-C3 Super Mini has only one GND pin. Join all the GND wires at the module's OUT−, with a mini breadboard or solder."],
+  prem4: ["Suaranya suara komputer. Untuk memakai suara murid, rekam lalu jalankan <b>tools/make_voice.py</b> (lihat README).", "The voice is a computer voice. To use the pupils' own voices, record them and run <b>tools/make_voice.py</b> (see the README)."],
+
+  wireTitle: ["Rakit robotmu", "Build your robot"],
+  careTitle: ["Kerjakan bersama guru atau orang tua", "Do this with a teacher or parent"],
+  care1: ["Baterai 18650 bisa panas dan terbakar kalau kutub + dan − tersambung langsung.", "An 18650 battery can get very hot and catch fire if its + and − touch."],
+  care2: ["Jangan pakai baterai yang penyok, bocor, atau kembung.", "Never use a dented, leaking or swollen battery."],
+  care3: ["Sambungkan dulu tempat baterai yang masih kosong. Masukkan baterai paling akhir, dengan saklar mati.", "Wire the empty battery holder first. Put the battery in last, with the switch off."],
+  care4: ["Menyolder dan mengisi baterai hanya boleh bersama orang dewasa.", "Solder and charge only with an adult."],
+  partsTitle: ["Siapkan bahan", "Get your parts"],
+  partEsp: ["ESP32-C3, otak robot", "ESP32-C3, the robot's brain"],
+  partDriver: ["Driver motor Mini L298N", "Mini L298N motor driver"],
+  partMotor: ["2 motor DC dan 2 roda", "2 DC motors and 2 wheels"],
+  partCaster: ["1 roda bola", "1 ball caster"],
+  partBattery: ["1 baterai 18650 dan tempatnya", "1 18650 battery and holder"],
+  partModule: ["Modul charger + step-up 5 V", "Charger + 5 V step-up module"],
+  partSwitch: ["1 saklar", "1 switch"],
+  partWires: ["Kabel jumper dan kabel USB data", "Jumper wires and a USB data cable"],
+  partCap: ["Kapasitor 470–1000 µF", "470–1000 µF capacitor"],
+  partChassis: ["Rangka robot", "Robot body"],
+  partPhone: ["HP untuk mengendalikan", "Phone to drive it"],
+  partLaptop: ["Laptop dengan Chrome atau Edge", "Laptop with Chrome or Edge"],
+  teacherModule: ["Untuk guru: memilih modul", "For teachers: choosing the module"],
+  moduleNote: ["Pilih modul dengan keluaran 5 V minimal 2 A, ada pelindung baterai, dan ada titik sambung OUT+ dan OUT−. Jika tegangannya bisa diatur, setel ke 5,0 V dengan multimeter sebelum disambungkan ke komponen lain.",
+               "Choose a module with a 5 V output of at least 2 A, battery protection, and OUT+ and OUT− connection points. If its voltage is adjustable, set it to 5.0 V with a multimeter before connecting anything to it."],
+  connectTitle: ["Sambungkan satu per satu", "Connect one at a time"],
+  connectHint: ["Ketuk sebuah baris untuk melihat kabelnya di gambar. Beri centang kalau sudah terpasang.", "Tap a line to see that wire in the picture. Tick it when it is connected."],
+  diagramAlt: ["Gambar rangkaian robot. Semua sambungan juga ada di daftar di bawah.", "Wiring picture of the robot. Every connection is also in the list below."],
+  sBattery: ["Baterai 18650", "18650 battery"], sVolt: ["3,7 V", "3.7 V"], sOut: ["keluaran 5 V", "5 V output"],
+  sCharge: ["USB untuk isi baterai", "USB for charging"], sSwitch: ["saklar", "switch"], sBrain: ["otak robot", "robot brain"],
+  sLeft: ["Kiri", "Left"], sRight: ["Kanan", "Right"], sFace: ["wajah", "face"],
+  motA: ["<b>MOTOR-A</b> ke motor kiri (2 kabel)", "<b>MOTOR-A</b> to the left motor (2 wires)"],
+  motB: ["<b>MOTOR-B</b> ke motor kanan (2 kabel)", "<b>MOTOR-B</b> to the right motor (2 wires)"],
+  in1: ["<b>GPIO4</b> ke <b>IN1</b>", "<b>GPIO4</b> to <b>IN1</b>"],
+  in2: ["<b>GPIO5</b> ke <b>IN2</b>", "<b>GPIO5</b> to <b>IN2</b>"],
+  in3: ["<b>GPIO6</b> ke <b>IN3</b>", "<b>GPIO6</b> to <b>IN3</b>"],
+  in4: ["<b>GPIO7</b> ke <b>IN4</b>", "<b>GPIO7</b> to <b>IN4</b>"],
+  outSw: ["<b>OUT+</b> modul ke saklar", "Module <b>OUT+</b> to the switch"],
+  sw5v: ["Saklar ke <b>5V</b> pada ESP32-C3", "Switch to <b>5V</b> on the ESP32-C3"],
+  swDrv: ["Saklar ke <b>+</b> pada driver motor", "Switch to <b>+</b> on the motor driver"],
+  gndEsp: ["<b>OUT−</b> modul ke <b>GND</b> pada ESP32-C3", "Module <b>OUT−</b> to <b>GND</b> on the ESP32-C3"],
+  gndDrv: ["<b>OUT−</b> modul ke <b>−</b> pada driver motor", "Module <b>OUT−</b> to <b>−</b> on the motor driver"],
+  cap: ["Kapasitor: kaki panjang ke <b>+</b> driver, kaki bergaris ke <b>−</b> driver", "Capacitor: long leg to driver <b>+</b>, striped leg to driver <b>−</b>"],
+  batN: ["Tempat baterai kosong: kabel <b>−</b> ke <b>B−</b> pada modul", "Empty battery holder: <b>−</b> wire to <b>B−</b> on the module"],
+  batP: ["Tempat baterai kosong: kabel <b>+</b> ke <b>B+</b> pada modul", "Empty battery holder: <b>+</b> wire to <b>B+</b> on the module"],
+  oledGnd: ["Layar <b>GND</b> ke <b>OUT−</b> modul", "Screen <b>GND</b> to module <b>OUT−</b>"],
+  oledVcc: ["Layar <b>VCC</b> ke <b>3V3</b> pada ESP32-C3", "Screen <b>VCC</b> to <b>3V3</b> on the ESP32-C3"],
+  sda: ["<b>GPIO10</b> ke <b>SDA</b> pada layar", "<b>GPIO10</b> to <b>SDA</b> on the screen"],
+  scl: ["<b>GPIO8</b> ke <b>SCL</b> (atau SCK) pada layar", "<b>GPIO8</b> to <b>SCL</b> (or SCK) on the screen"],
+  ampVin: ["Amplifier <b>VIN</b> ke saklar (5 V, sama seperti ESP32-C3)", "Amplifier <b>VIN</b> to the switch (5 V, same as the ESP32-C3)"],
+  ampGnd: ["Amplifier <b>GND</b> ke <b>OUT−</b> modul", "Amplifier <b>GND</b> to module <b>OUT−</b>"],
+  bclk: ["<b>GPIO0</b> ke <b>BCLK</b> pada amplifier", "<b>GPIO0</b> to <b>BCLK</b> on the amplifier"],
+  lrc: ["<b>GPIO1</b> ke <b>LRC</b> pada amplifier", "<b>GPIO1</b> to <b>LRC</b> on the amplifier"],
+  din: ["<b>GPIO3</b> ke <b>DIN</b> pada amplifier", "<b>GPIO3</b> to <b>DIN</b> on the amplifier"],
+  spk: ["Speaker ke <b>+</b> dan <b>−</b> pada amplifier (2 kabel)", "Speaker to <b>+</b> and <b>−</b> on the amplifier (2 wires)"],
+  count: ["{n} dari {total} sambungan selesai", "{n} of {total} connections done"],
+  allDone: ["Semua tersambung! Minta orang dewasa memeriksa, lalu masukkan baterai sesuai tanda + dan −.", "All connected! Ask an adult to check, then put the battery in, matching the + and − marks."],
+  startOver: ["Ulangi dari awal", "Start over"],
+
+  nameTitle: ["Beri nama robotmu", "Name your robot"],
+  nameIntro: ["Robotmu akan membuat Wi-Fi sendiri. Pilih nama dan PIN untuknya.", "Your robot will make its own Wi-Fi. Choose a name and a PIN for it."],
+  nameLabel: ["Nomor atau nama panggilan robot", "Robot number or nickname"],
+  nameHint: ["Pakai huruf, angka, atau tanda -. Setiap robot harus berbeda, misalnya 01 atau garuda. Mengisi robot lain? Ganti nomornya.", "Use letters, numbers or -. Every robot needs a different one, such as 01 or garuda. Loading another robot? Change it."],
+  pinLabel: ["PIN rahasia (8 angka)", "Secret PIN (8 digits)"],
+  newRobot: ["Acak nomor dan PIN baru", "New number and PIN"],
+  pinHint: ["Beri tahu PIN hanya kepada kelompokmu.", "Tell the PIN only to your group."],
+  teacherName: ["Untuk guru: banyak robot di satu kelas", "For teachers: many robots in one class"],
+  class1: ["Beri setiap robot nomor atau nama yang berbeda.", "Give every robot a different number or name."],
+  class2: ["Satu robot hanya menerima satu HP pada satu waktu.", "Each robot accepts only one phone at a time."],
+  class3: ["Stiker memuat PIN. Tempel di bawah robot supaya tidak mudah dilihat kelompok lain.", "The sticker shows the PIN. Put it under the robot so other groups do not see it."],
+  errName: ["Isi nomor atau nama robot dulu.", "Enter a robot number or nickname first."],
+  errPin: ["PIN harus 8 angka.", "The PIN must be 8 digits."],
+
+  flashTitle: ["Isi program ke robot", "Load the program into your robot"],
+  flash1: ["Matikan saklar robot.", "Turn the robot's switch off."],
+  flash2: ["Colokkan ESP32-C3 ke laptop dengan kabel USB.", "Plug the ESP32-C3 into the laptop with the USB cable."],
+  flash3: ["Tekan tombol Isi program, pilih port, lalu tunggu. Jangan cabut kabel.", "Press Load program, choose the port and wait. Do not unplug the cable."],
+  summaryOk: ["<b>{model}</b>. Wi-Fi robot: <b>{name}</b>, PIN: <b>{pin}</b>", "<b>{model}</b>. Robot Wi-Fi: <b>{name}</b>, PIN: <b>{pin}</b>"],
+  summaryNone: ["Nama atau PIN belum lengkap. Kembali ke misi 2 dulu.", "The name or PIN is not complete. Go back to mission 2 first."],
+  looking: ["Menyiapkan program...", "Getting the program ready..."],
+  readyBuiltin: ["Program robot sudah siap.", "The robot program is ready."],
+  readyFile: ["Siap memakai file {name}.", "Ready to use the file {name}."],
+  noBuiltin: ["Halaman ini belum berisi program robot. Minta guru menerbitkannya lewat GitHub atau memilih file di bawah.", "This copy has no robot program yet. Ask your teacher to publish it with GitHub or choose a file below."],
+  errNotImage: ["File ini tidak lengkap. Pilih file yang berakhiran .merged.bin.", "This file is not complete. Choose the one ending in .merged.bin."],
+  errChip: ["File ini bukan untuk ESP32-C3.", "This file was not built for ESP32-C3."],
+  errSpiffs: ["Tidak ada partisi spiffs. Pilih Partition Scheme \"Huge APP (3MB No OTA/1MB SPIFFS)\".", "No spiffs partition. Select Partition Scheme \"Huge APP (3MB No OTA/1MB SPIFFS)\"."],
+  errOld: ["Ini bukan program robot versi terbaru, jadi nama dan PIN akan diabaikan.", "This is not the current robot program, so it would ignore the name and PIN."],
+  unsupported: ["Browser ini tidak bisa mengisi program. Pakai Chrome atau Edge di laptop, dan buka halaman lewat HTTPS atau http://localhost.", "This browser cannot load programs. Use Chrome or Edge on a laptop, and open this page over HTTPS or http://localhost."],
+  load: ["Isi program", "Load program"],
+  connectingUsb: ["Menghubungkan...", "Connecting..."],
+  flashing: ["Sedang mengisi program. Jangan cabut kabel.", "Loading the program. Keep the cable connected."],
+  flashDone: ["Program masuk! Menunggu robot menyala...", "Program loaded! Waiting for the robot to start..."],
+  robotAnswered: ["Robot sudah menjawab.", "The robot answered."],
+  listening: ["Menunggu robot. Tekan tombol RESET di papan kalau belum muncul.", "Waiting for the robot. Press RESET on the board if nothing appears."],
+  noPort: ["Belum ada port yang dipilih.", "No port was chosen."],
+  failed: ["Gagal: {message}", "Failed: {message}"],
+  errPort: ["Port tidak bisa dibuka. Cabut dan colok lagi, lalu tekan Periksa robot.", "The port could not be opened. Replug the board, then press Check robot."],
+  errBoard: ["Papan ini {chip}, bukan ESP32-C3.", "This board is {chip}, not ESP32-C3."],
+  okTitle: ["Berhasil! {name} sudah siap", "You did it! {name} is ready"],
+  okText: ["Wi-Fi robotmu sudah menyala. Lanjut ke misi 4.", "Your robot's Wi-Fi is on. Go on to mission 4."],
+  okPremium: ["Dengarkan sapaannya dan lihat wajahnya! Lalu lanjut ke misi 4.", "Listen to it say hello and look at its face! Then go on to mission 4."],
+  noScreenTitle: ["Hampir! Layarnya belum terdeteksi", "Almost! The screen was not found"],
+  noScreen: ["Robot menyala, tetapi layarnya tidak terdeteksi. Cabut USB, periksa kabel VCC, GND, SDA dan SCL, lalu colok lagi dan tekan Periksa robot.", "The robot started, but it cannot find the screen. Unplug USB, check the VCC, GND, SDA and SCL wires, plug in again and press Check robot."],
+  defTitle: ["Nama dan PIN belum tersimpan", "The name and PIN were not saved"],
+  defText: ["Robot memakai nama bawaan <b>{name}</b> dengan PIN 12345678. Tekan Isi program sekali lagi.", "The robot is using the default name <b>{name}</b> with PIN 12345678. Press Load program again."],
+  check: ["Periksa robot", "Check robot"],
+  download: ["Unduh file (.bin)", "Download file (.bin)"],
+  saved: ["File cocorover-firmware.bin tersimpan (alamat 0x0). Di dalamnya ada nama, PIN, dan model robot.", "Saved cocorover-firmware.bin (address 0x0). It contains the robot's name, PIN and model."],
+  teacherTools: ["Untuk guru: file program dan catatan", "For teachers: program file and log"],
+  bootHint: ["Papan tidak terbaca? Tahan tombol BOOT sambil mencolokkan USB.", "Board not found? Hold BOOT while plugging in the USB cable."],
+  chooseFile: ["Memakai file program sendiri (.merged.bin dari cocorover.ino):", "Use your own program file (.merged.bin built from cocorover.ino):"],
+  logTitle: ["Catatan proses:", "Process log:"],
+
+  driveTitle: ["Kendalikan robotmu", "Drive your robot"],
+  scanTitle: ["Pindai dengan kamera HP", "Scan with the phone's camera"],
+  stickerHint: ["Nyalakan robot, buka kamera HP, lalu pindai kode 1, kemudian kode 2. Cetak juga sebagai stiker robot.", "Switch the robot on, open the phone's camera, then scan code 1 and after that code 2. Print it too, as the robot's sticker."],
+  stickerNone: ["Isi nama dan PIN di misi 2 untuk membuat kode QR.", "Enter a name and PIN in mission 2 to make the QR codes."],
+  stale: ["Nama, PIN, atau model sudah diubah sejak program diisi. Isi program lagi di misi 3 supaya kodenya cocok.", "The name, PIN or model changed after the program was loaded. Load the program again in mission 3 so the codes match."],
+  qrWifi: ["1. Gabung Wi-Fi", "1. Join Wi-Fi"],
+  qrPage: ["2. Buka kendali", "2. Open controls"],
+  orType: ["Halaman kendali: <b>cocorover.local</b> atau <b>192.168.4.1</b>", "Control page: <b>cocorover.local</b> or <b>192.168.4.1</b>"],
+  print: ["Cetak stiker", "Print sticker"],
+  noScan: ["Kamera tidak membaca kode? Coba Google Lens, atau cari tombol pindai QR di pengaturan Wi-Fi HP. Bisa juga pilih Wi-Fi robot lalu ketik PIN.", "Camera does not read the code? Try Google Lens, or look for a QR scan button in the phone's Wi-Fi settings. You can also pick the robot's Wi-Fi and type the PIN."],
+  phoneTitle: ["Sambungkan HP", "Connect the phone"],
+  drive1: ["Cabut kabel USB, lalu letakkan robot di atas kotak supaya rodanya belum menyentuh lantai.", "Unplug the USB cable, then rest the robot on a box so the wheels do not touch the floor."],
+  drive2: ["Nyalakan saklar robot.", "Switch the robot on."],
+  drive3: ["Di HP, pindai kode QR 1, atau pilih Wi-Fi <b>{name}</b> lalu ketik PIN.", "On the phone, scan QR code 1, or choose the Wi-Fi <b>{name}</b> and type the PIN."],
+  drive4: ["Halaman kendali muncul sendiri. Kalau tidak, pindai kode QR 2 atau buka <b>cocorover.local</b>.", "The control page pops up by itself. If it does not, scan QR code 2 or open <b>cocorover.local</b>."],
+  noInternet: ["HP bilang tidak ada internet? Itu wajar. Pilih tetap tersambung. Kalau halaman tetap tidak terbuka, matikan data seluler lalu buka <b>192.168.4.1</b>.", "Phone says there is no internet? That is normal. Choose to stay connected. If the page still does not open, turn off mobile data and open <b>192.168.4.1</b>."],
+  works: ["CocoRover-ku sudah jalan!", "My CocoRover moves!"],
+  worksDone: ["Hebat! Kamu dapat bintang misi 4.", "Great! You earned the mission 4 star."],
+  remoteTitle: ["Atau kendalikan dari halaman ini", "Or drive from this page"],
+  remoteHint: ["Sambungkan dulu perangkat ini ke Wi-Fi robot, lalu tekan Sambungkan. Robot hanya menerima satu perangkat pada satu waktu.", "First join the robot's Wi-Fi with this device, then press Connect. The robot accepts only one device at a time."],
+  connect: ["Sambungkan", "Connect"],
+  notConnected: ["Belum tersambung.", "Not connected yet."],
+  connectingRobot: ["Menyambungkan... Pilih Izinkan kalau browser bertanya.", "Connecting... choose Allow if the browser asks."],
+  connected: ["Tersambung. Ayo jalan!", "Connected. Let's go!"],
+  noAnswer: ["Robot tidak menjawab.", "The robot is not answering."],
+  cannot: ["Robot tidak bisa dihubungi. Periksa apakah perangkat ini sudah tersambung ke Wi-Fi robot.", "Cannot reach the robot. Check that this device is on the robot's Wi-Fi."],
+  fwd: ["Maju", "Forward"], backward: ["Mundur", "Back"], left: ["Kiri", "Left"], right: ["Kanan", "Right"],
+  speed: ["Kecepatan", "Speed"],
+  talkTitle: ["Ajak robot bicara", "Make your robot talk"],
+  say0: ["Halo", "Hello"], say1: ["Ayo main", "Let's play"], say2: ["Terima kasih", "Thank you"],
+  say3: ["Hore!", "Hooray!"], say4: ["Permisi", "Excuse me"], say5: ["Sampai jumpa", "Bye"],
+  moodHappy: ["Wajah senang", "Happy face"], moodLove: ["Wajah sayang", "Love face"],
+  moodWow: ["Wajah kaget", "Surprised face"], moodSleep: ["Wajah tidur", "Sleepy face"],
+  holdHint: ["Tahan tombol untuk bergerak, lepas untuk berhenti. Di laptop bisa juga pakai tombol panah atau WASD.", "Hold a button to move and let go to stop. On a laptop you can also use the arrow keys or WASD."],
+  chargeTitle: ["Mengisi baterai", "Charging the battery"],
+  charge1: ["Matikan saklar robot.", "Turn the robot's switch off."],
+  charge2: ["Colokkan charger ke port USB pada modul, bukan ke ESP32-C3.", "Plug the charger into the module's USB port, not into the ESP32-C3."],
+  charge3: ["Minta orang dewasa mengawasi sampai selesai, lalu cabut.", "Have an adult watch until it is full, then unplug."],
+
+  helpTitle: ["Ada yang tidak jalan?", "Something not working?"],
+  p1: ["Papan tidak terbaca", "Board not found"], s1: ["Pakai kabel USB data, tutup aplikasi serial lain, tahan BOOT saat mencolok.", "Use a USB data cable, close other serial apps, hold BOOT while plugging in."],
+  p2: ["Wi-Fi robot tidak muncul", "The robot's Wi-Fi does not appear"], s2: ["Pastikan saklar menyala dan baterai terisi, lalu tunggu 10 detik. Untuk C3 Super Mini yang sinyalnya lemah, guru bisa mengubah LOW_TX_POWER menjadi true.", "Check the switch is on and the battery is charged, then wait 10 seconds. For a weak C3 Super Mini, a teacher can set LOW_TX_POWER to true."],
+  p3: ["Satu roda berputar terbalik", "One wheel turns backwards"], s3: ["Tukar dua kabel motor itu.", "Swap that motor's two wires."],
+  p4: ["Kiri dan kanan tertukar", "Left and right are swapped"], s4: ["Tukar sambungan MOTOR-A dan MOTOR-B.", "Swap the MOTOR-A and MOTOR-B connections."],
+  p5: ["Robot menyala ulang saat motor jalan atau saat bicara", "Robot restarts when the motors start or when it talks"], s5: ["Pastikan kapasitor terpasang dengan arah yang benar dan baterai sudah diisi.", "Check the capacitor is fitted the right way round and the battery is charged."],
+  p6: ["Robot mati sendiri", "Robot switches itself off"], s6: ["Sebagian modul mematikan keluaran saat arusnya kecil. Tekan tombol pada modul, atau pakai modul tanpa mati otomatis.", "Some modules cut the output when little current is used. Press the module's button, or use a module without auto-off."],
+  p7: ["PIN ditolak", "The PIN is rejected"], s7: ["Cocokkan dengan stiker. Kalau program diisi ulang dengan PIN baru, lupakan Wi-Fi robot di HP lalu gabung lagi.", "Compare it with the sticker. If the robot was loaded again with a new PIN, make the phone forget the robot's Wi-Fi and join again."],
+  p8: ["PIN benar tetapi tidak bisa gabung", "Right PIN but cannot join"], s8: ["Mungkin perangkat lain sedang tersambung. Matikan Wi-Fi di perangkat itu.", "Another device may be connected. Turn off Wi-Fi on that device."],
+  p9: ["Halaman kendali tidak terbuka", "The control page does not open"], s9: ["Matikan data seluler, pastikan masih di Wi-Fi robot, lalu buka 192.168.4.1.", "Turn off mobile data, check you are still on the robot's Wi-Fi, then open 192.168.4.1."],
+  p10: ["Layar tetap gelap", "The screen stays black"], s10: ["Periksa VCC ke 3V3, GND, SDA ke GPIO10, dan SCL ke GPIO8. Layarnya harus SSD1306. Tekan RESET sesudahnya.", "Check VCC to 3V3, GND, SDA to GPIO10 and SCL to GPIO8. The screen must be an SSD1306. Press RESET afterwards."],
+  p11: ["Tidak ada suara", "No sound"], s11: ["Periksa speaker dan kabel VIN, GND, BCLK, LRC, DIN. Pastikan Premium dipilih sebelum program diisi.", "Check the speaker and the VIN, GND, BCLK, LRC and DIN wires. Make sure Premium was chosen before the program was loaded."],
+};
+
+// order in which students connect things: battery last
+const EXTRA = ['oledGnd', 'oledVcc', 'sda', 'scl', 'ampVin', 'ampGnd', 'bclk', 'lrc', 'din', 'spk'];   // Premium only
+const WIRES = ['motA', 'motB', 'in1', 'in2', 'in3', 'in4', 'outSw', 'sw5v', 'swDrv', 'gndEsp', 'gndDrv', 'cap', ...EXTRA, 'batN', 'batP'];
+
+const $ = id => document.getElementById(id);
+const encoder = new TextEncoder();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hasSerial = 'serial' in navigator;
+const pad = [...document.querySelectorAll('.pad button')];
+const extras = [...document.querySelectorAll('[data-say], [data-mood]')];
+
+let lang = 'id';
+let premium = false;
+let firmware = null;   // { image, configAddress }
+let busy = false;
+let monitor = null;    // { reader, done }
+let lastReport = '';
+
+function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function store(key, value) { try { localStorage.setItem(key, value); } catch { /* not available */ } }
+
+// ---------- language ----------
+const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function t(key, vars = {}) {
+  return T[key][lang === 'id' ? 0 : 1].replace(/\{(\w+)\}/g, (_, name) => escapeHtml(vars[name]));
+}
+
+function render(el) {
+  if (el instanceof SVGElement) el.textContent = t(el.dataset.t, el.vars);
+  else el.innerHTML = t(el.dataset.t, el.vars);
+}
+
+// show a message that follows the language toggle
+function say(id, key, kind = '', vars) {
+  const el = $(id);
+  if (el.classList.contains('msg')) el.className = `msg ${kind}`;
+  if (!key) { delete el.dataset.t; el.textContent = ''; return; }
+  el.dataset.t = key;
+  el.vars = vars;
+  render(el);
+}
+
+function setLanguage(next) {
+  lang = next === 'en' ? 'en' : 'id';
+  store('lang', lang);
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(render);
+  document.querySelectorAll('[data-t-ph]').forEach(el => { el.placeholder = t(el.dataset.tPh); });
+  document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+}
+
+// ---------- missions ----------
+function mark(step, done) {
+  document.querySelector(`nav a[href="#${step}"]`).classList.toggle('done', done);
+}
+
+function showStep() {
+  const wanted = location.hash.slice(1);
+  const name = STEPS.includes(wanted) ? wanted : 'wiring';
+  STEPS.forEach(s => { $('step-' + s).hidden = s !== name; });
+  document.querySelectorAll('nav a').forEach(a =>
+    a.setAttribute('aria-current', a.hash === '#' + name ? 'step' : 'false'));
+  document.querySelector('.road').style.setProperty('--at', STEPS.indexOf(name));
+  showSummary();
+  if (name === 'drive') showSticker();
+  if (name !== 'drive') halt();
+  window.scrollTo(0, 0);
+}
+
+function showSummary() {
+  say('summary', configError() ? 'summaryNone' : 'summaryOk', 'note', { model: modelName(), name: wifiName(), pin: $('pin').value });
+}
+
+// ---------- Basic or Premium ----------
+const modelName = () => 'CocoRover ' + (premium ? 'Premium' : 'Basic');
+const activeWires = () => WIRES.filter(w => premium || !EXTRA.includes(w));
+
+function setModel(next) {
+  premium = next === 'premium';
+  store('model', premium ? 'premium' : 'basic');
+  document.body.classList.toggle('premium', premium);
+  document.querySelector(`input[name=model][value=${premium ? 'premium' : 'basic'}]`).checked = true;
+  $('diagram').setAttribute('viewBox', premium ? '0 0 790 560' : '0 0 790 480');
+  $('faceBot').setAttribute('href', premium ? '#bot-premium' : '#bot');
+  $('stickerBot').setAttribute('href', premium ? '#bot-premium' : '#bot');
+  if (selected && !activeWires().includes(selected)) selectWire(selected);
+  updateCount();
+  showSummary();
+}
+
+// ---------- wiring checklist ----------
+let ticked = new Set((load('wires') || '').split(',').filter(w => WIRES.includes(w)));
+let selected = '';
+
+function updateCount() {
+  const wires = activeWires();
+  const n = wires.filter(w => ticked.has(w)).length;
+  const all = n === wires.length;
+  say('count', all ? 'allDone' : 'count', all ? 'ok' : '', { n, total: wires.length });
+  mark('wiring', all);
+}
+
+function selectWire(id) {
+  selected = selected === id ? '' : id;
+  document.querySelectorAll('#wires path').forEach(p => {
+    p.classList.toggle('lit', p.dataset.w === selected);
+    p.classList.toggle('dim', !!selected && p.dataset.w !== selected);
+  });
+  document.querySelectorAll('#wireList li').forEach(li => li.classList.toggle('sel', li.dataset.w === selected));
+  if (!selected) return;
+  const path = document.querySelector(`#wires path[data-w="${selected}"]`);
+  path.parentNode.appendChild(path);   // draw on top
+  // on narrow screens, slide the picture so the wire is visible
+  const box = path.getBoundingClientRect();
+  const frame = document.querySelector('.diagram');
+  frame.scrollLeft += box.left + box.width / 2 - (frame.getBoundingClientRect().left + frame.clientWidth / 2);
+}
+
+function buildWireList() {
+  for (const id of WIRES) {
+    const li = document.createElement('li');
+    li.dataset.w = id;
+    if (EXTRA.includes(id)) li.className = 'premium-only';
+    const color = document.querySelector(`#wires path[data-w="${id}"]`).getAttribute('stroke');
+    li.innerHTML = `<input type="checkbox" aria-labelledby="label-${id}">
+      <button type="button"><span class="swatch" style="background:${color}"></span><span id="label-${id}" data-t="${id}"></span></button>`;
+    const box = li.querySelector('input');
+    box.checked = ticked.has(id);
+    li.classList.toggle('ok', box.checked);
+    box.addEventListener('change', () => {
+      box.checked ? ticked.add(id) : ticked.delete(id);
+      li.classList.toggle('ok', box.checked);
+      store('wires', [...ticked].join(','));
+      updateCount();
+    });
+    li.querySelector('button').addEventListener('click', () => selectWire(id));
+    $('wireList').appendChild(li);
+  }
+}
+
+function resetWires() {
+  ticked = new Set();
+  store('wires', '');
+  if (selected) selectWire(selected);
+  document.querySelectorAll('#wireList li').forEach(li => {
+    li.classList.remove('ok');
+    li.querySelector('input').checked = false;
+  });
+  updateCount();
+}
+
+// ---------- robot name and PIN ----------
+const wifiName = () => 'CocoRover-' + $('robotName').value;
+
+function randomPin() {
+  const digits = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(digits, n => n % 10).join('');
+}
+
+const randomNumber = () => String(10 + crypto.getRandomValues(new Uint32Array(1))[0] % 90);
+
+function configError() {
+  if (!$('robotName').value) return 'errName';
+  if (!/^\d{8}$/.test($('pin').value)) return 'errPin';
+  return '';
+}
+
+// shows the problem on mission 2 and returns false if the name or PIN is not usable
+function checkConfig() {
+  const problem = configError();
+  say('configMsg', problem, 'bad');
+  if (problem) {
+    location.hash = '#name';
+    $(problem === 'errName' ? 'robotName' : 'pin').focus();
+  }
+  return !problem;
+}
+
+// kept in this browser, so the QR codes stay the same after reloading the page
+function configChanged() {
+  say('configMsg', '');
+  store('robotName', $('robotName').value);
+  store('pin', $('pin').value);
+  mark('name', load('named') === '1' && !configError());
+}
+
+function nameDone() {
+  store('named', '1');
+  mark('name', true);
+}
+
+// what the QR codes and the robot must agree on
+const settings = () => [wifiName(), $('pin').value, premium ? 'premium' : 'basic'].join(' ');
+
+// Must match struct RobotConfig in the firmware: magic[8], name[33], pin[65], premium
+function buildConfig() {
+  const data = new Uint8Array(107);
+  data.set(encoder.encode(MAGIC), 0);
+  data.set(encoder.encode(wifiName()), 8);
+  data.set(encoder.encode($('pin').value), 41);
+  data[106] = premium ? 1 : 0;
+  return data;
+}
+
+// ---------- sticker with the QR codes ----------
+function showSticker() {
+  const ready = !configError();
+  $('stickerBox').hidden = !ready;
+  say('stickerMsg', ready ? 'stickerHint' : 'stickerNone');
+  say('drive3', 'drive3', '', { name: ready ? wifiName() : 'CocoRover-...' });
+  const loaded = load('loaded');
+  say('staleMsg', ready && loaded && loaded !== settings() ? 'stale' : '', 'bad');
+  if (!ready) return;
+  $('stickerName').textContent = wifiName();
+  $('stickerPin').textContent = $('pin').value;
+  $('stickerModel').textContent = modelName();
+  // names and PINs contain no characters that need escaping in a Wi-Fi code
+  drawQr('qrWifi', `WIFI:T:WPA;S:${wifiName()};P:${$('pin').value};;`);
+  drawQr('qrPage', `http://${ROBOT_IP}/`);
+}
+
+function drawQr(id, text) {
+  const qr = window.qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  $(id).innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+}
+
+function printSticker() {
+  const copy = $('sticker').cloneNode(true);
+  copy.removeAttribute('id');
+  copy.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  $('printArea').replaceChildren(copy);
+  document.body.classList.add('printing');
+  window.print();
+}
+
+// ---------- firmware ----------
+class UiError extends Error {
+  constructor(key, vars) { super(key); this.key = key; this.vars = vars; }
+}
+
+function sayError(e) {
+  if (e.key) say('flashMsg', e.key, 'bad', e.vars);
+  else if (e.name === 'NotFoundError') say('flashMsg', 'noPort', 'bad');
+  else say('flashMsg', 'failed', 'bad', { message: e.message });
+}
+
+function refresh() {
+  $('flashBtn').disabled = busy || !firmware || !hasSerial;
+  $('read').disabled = busy || !hasSerial;
+  $('download').disabled = busy || !firmware;   // works without serial access
+}
+
+// One complete image (flash at 0x0): the base firmware plus the robot's name and PIN.
+function generateImage() {
+  const image = new Uint8Array(firmware.configAddress + 0x1000).fill(0xFF);
+  image.set(firmware.image, 0);
+  image.set(buildConfig(), firmware.configAddress);
+  return image;
+}
+
+function download() {
+  if (!checkConfig()) return;
+  const url = URL.createObjectURL(new Blob([generateImage()], { type: 'application/octet-stream' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'cocorover-firmware.bin' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  say('flashMsg', 'saved', 'ok');
+}
+
+function contains(bytes, needle) {
+  for (let i = bytes.indexOf(needle[0]); i !== -1; i = bytes.indexOf(needle[0], i + 1)) {
+    if (needle.every((b, j) => bytes[i + j] === b)) return true;
+  }
+  return false;
+}
+
+function parseFirmware(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 0x10000 || bytes[0] !== 0xE9 || view.getUint16(0x8000, true) !== 0x50AA) throw new UiError('errNotImage');
+  if (view.getUint16(12, true) !== CHIP_ID_C3) throw new UiError('errChip');
+
+  // find the "spiffs" partition, where the name and PIN are stored
+  let part = null;
+  for (let at = 0x8000; at < 0x8C00 && view.getUint16(at, true) === 0x50AA; at += 32) {
+    if (bytes[at + 2] === 1 && bytes[at + 3] === 0x82) part = view.getUint32(at + 4, true);
+  }
+  if (part === null) throw new UiError('errSpiffs');
+
+  // drop the empty padding at the end so flashing is faster
+  let end = Math.min(bytes.length, part);
+  while (end > 0 && bytes[end - 1] === 0xFF) end--;
+  end = Math.min((Math.ceil(end / 0x1000) + 1) * 0x1000, part, bytes.length);
+  const image = bytes.slice(0, end);
+
+  if (!contains(image, encoder.encode(MAGIC))) throw new UiError('errOld');
+  return { image, configAddress: part };
+}
+
+function useFirmware(buffer, fileName) {
+  try {
+    firmware = parseFirmware(new Uint8Array(buffer));
+    say('fileMsg', fileName ? 'readyFile' : 'readyBuiltin', 'ok', { name: fileName });
+  } catch (e) {
+    firmware = null;
+    say('fileMsg', e.key || 'errNotImage', 'bad');
+  }
+  refresh();
+}
+
+// ---------- serial monitor ----------
+function showResult(name, saved, model, screen) {
+  say('flashMsg', 'robotAnswered', 'ok');
+  $('result').hidden = false;
+  const text = !saved ? 'defText' : screen === 'MISSING' ? 'noScreen' : model === 'PREMIUM' ? 'okPremium' : 'okText';
+  say('resultTitle', !saved ? 'defTitle' : screen === 'MISSING' ? 'noScreenTitle' : 'okTitle', '', { name });
+  say('resultText', text, '', { name });
+  mark('flash', saved && screen !== 'MISSING');
+}
+
+function write(text) {
+  const box = $('log');
+  box.textContent = (box.textContent + text).slice(-20000);
+  box.scrollTop = box.scrollHeight;
+}
+const log = line => write(line + '\n');
+
+function handleLine(line) {
+  if (!line) return;
+  const found = line.match(/^ROBOT_READY=([A-Za-z0-9-]{1,32}) IP=[\d.]+ CONFIG=(SAVED|DEFAULT) MODEL=(BASIC|PREMIUM) SCREEN=(OK|MISSING|NONE)$/);
+  if (found) {
+    if (line === lastReport) return;   // repeated every 3 s, handle it once
+    lastReport = line;
+    showResult(found[1], found[2] === 'SAVED', found[3], found[4]);
+  }
+  log(line);
+}
+
+async function stopMonitor() {
+  if (!monitor) return;
+  const m = monitor;
+  monitor = null;
+  await m.reader.cancel().catch(() => {});
+  await m.done;
+}
+
+async function startMonitor(port) {
+  await stopMonitor();
+  lastReport = '';
+  const { usbVendorId, usbProductId } = port.getInfo();
+  let opened = null;
+
+  // a board with native USB can take a moment to reappear after reset
+  for (let attempt = 0; attempt < 10 && !opened; attempt++) {
+    const others = (await navigator.serial.getPorts()).filter(p => p !== port &&
+      p.getInfo().usbVendorId === usbVendorId && p.getInfo().usbProductId === usbProductId);
+    for (const p of [port, ...others]) {
+      try { await p.open({ baudRate: 115200 }); opened = p; break; } catch { /* retry */ }
+    }
+    if (!opened) await sleep(500);
+  }
+  if (!opened) throw new UiError('errPort');
+
+  await opened.setSignals({ dataTerminalReady: false, requestToSend: false }).catch(() => {});
+  const reader = opened.readable.getReader();
+  const done = (async () => {
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        lines.forEach(l => handleLine(l.trim()));
+      }
+    } catch {
+      log('Serial connection closed.');
+    } finally {
+      reader.releaseLock();
+      await opened.close().catch(() => {});
+    }
+  })();
+  monitor = { reader, done };
+}
+
+// ---------- flashing ----------
+async function flash() {
+  if (!checkConfig()) return;
+
+  busy = true; refresh();
+  $('result').hidden = true;
+  mark('flash', false);
+  let transport = null;
+  try {
+    const port = await navigator.serial.requestPort();
+    await stopMonitor();
+    say('flashMsg', 'connectingUsb');
+    const { ESPLoader, Transport } = await import(ESPTOOL_URL);
+    transport = new Transport(port, false);
+    const loader = new ESPLoader({
+      transport,
+      baudrate: 460800,
+      terminal: { clean() {}, writeLine: log, write },
+    });
+    await loader.main();
+    if (loader.chip.CHIP_NAME !== 'ESP32-C3') throw new UiError('errBoard', { chip: loader.chip.CHIP_NAME });
+
+    const loading = settings();
+    const files = [
+      { data: firmware.image, address: 0 },
+      { data: buildConfig(), address: firmware.configAddress },
+    ];
+    const total = files.reduce((sum, f) => sum + f.data.length, 0);
+    say('flashMsg', 'flashing');
+    $('progress').hidden = false;
+    await loader.writeFlash({
+      fileArray: files,
+      flashMode: 'keep',
+      flashFreq: 'keep',
+      flashSize: 'keep',
+      eraseAll: false,
+      compress: true,
+      reportProgress: (i, written, size) => {
+        const before = files.slice(0, i).reduce((sum, f) => sum + f.data.length, 0);
+        $('progress').value = (before + files[i].data.length * written / size) / total;
+      },
+    });
+    await loader.after('hard_reset');
+    await transport.disconnect();
+    transport = null;
+    $('progress').value = 1;
+    store('loaded', loading);
+    nameDone();
+    say('flashMsg', 'flashDone', 'ok');
+    await startMonitor(port);
+  } catch (e) {
+    sayError(e);
+    if (transport) await transport.disconnect().catch(() => {});
+  } finally {
+    busy = false; refresh();
+  }
+}
+
+async function checkRobot() {
+  busy = true; refresh();
+  try {
+    const port = await navigator.serial.requestPort();
+    say('flashMsg', 'listening');
+    await startMonitor(port);
+  } catch (e) {
+    sayError(e);
+  } finally {
+    busy = false; refresh();
+  }
+}
+
+// ---------- remote control ----------
+let robot = false;     // true after a successful Connect
+let dir = 'S';
+let sending = false;
+
+async function ask(address, path, timeout) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeout);
+  try {
+    // targetAddressSpace lets Chrome allow http:// to a device from an https:// page
+    const response = await fetch(`http://${address}${path}`,
+      { signal: abort.signal, cache: 'no-store', targetAddressSpace: 'local' });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function connect() {
+  $('connect').disabled = true;
+  say('driveMsg', 'connectingRobot');
+  // long timeout: the first time, someone has to answer a permission prompt
+  const ok = await ask(ROBOT_IP, '/ping', 30000);
+  $('connect').disabled = false;
+  robot = ok;
+  [...pad, ...extras].forEach(b => { b.disabled = !ok; });
+  say('driveMsg', ok ? 'connected' : 'cannot', ok ? 'ok' : 'bad');
+  if (ok) earnDriveStar();
+}
+
+function earnDriveStar() {
+  mark('drive', true);
+  say('worksMsg', 'worksDone', 'ok');
+}
+
+async function send() {
+  if (sending || !robot) return;
+  sending = true;
+  const sent = dir;
+  const ok = await ask(ROBOT_IP, `/c?d=${sent}&s=${$('speed').value}`, 800);
+  say('driveMsg', ok ? 'connected' : 'noAnswer', ok ? 'ok' : 'bad');
+  sending = false;
+  if (dir !== sent) send();   // send the newest command
+}
+
+function look(d) {
+  $('face').dataset.look = d;
+  pad.forEach(b => b.classList.toggle('on', b.dataset.d === d));
+}
+
+function move(d) {
+  if (!robot) return;
+  dir = d;
+  look(d);
+  send();
+}
+
+function halt() {
+  look('S');
+  if (dir === 'S') return;
+  dir = 'S';
+  send();
+}
+
+async function tell(path) {
+  const ok = await ask(ROBOT_IP, path, 1500);
+  say('driveMsg', ok ? 'connected' : 'noAnswer', ok ? 'ok' : 'bad');
+}
+document.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => tell(`/say?n=${b.dataset.say}&l=${lang}`)));
+document.querySelectorAll('[data-mood]').forEach(b => b.addEventListener('click', () => tell(`/face?f=${b.dataset.mood}`)));
+
+pad.forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.d); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n =>
+    b.addEventListener(n, () => { if (dir === b.dataset.d) halt(); }));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+const KEYS = { arrowup: 'F', w: 'F', arrowdown: 'B', s: 'B', arrowleft: 'L', a: 'L', arrowright: 'R', d: 'R' };
+document.addEventListener('keydown', e => {
+  const d = KEYS[e.key.toLowerCase()];
+  if (!d || !robot || $('step-drive').hidden || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (!e.repeat) move(d);
+});
+document.addEventListener('keyup', e => { if (KEYS[e.key.toLowerCase()] === dir) halt(); });
+window.addEventListener('blur', halt);
+document.addEventListener('visibilitychange', () => { if (document.hidden) halt(); });
+setInterval(() => { if (dir !== 'S') send(); }, 150);   // keep moving while held
+
+// ---------- start ----------
+buildWireList();
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
+$('resetWires').addEventListener('click', resetWires);
+$('robotName').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\s+/g, '-').replace(/[^A-Za-z0-9-]/g, '');
+  configChanged();
+});
+$('pin').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '');
+  configChanged();
+});
+$('newRobot').addEventListener('click', () => {
+  $('robotName').value = randomNumber();
+  $('pin').value = randomPin();
+  configChanged();
+});
+document.querySelectorAll('input[name=model]').forEach(r => r.addEventListener('change', () => setModel(r.value)));
+$('print').addEventListener('click', printSticker);
+window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
+$('works').addEventListener('click', earnDriveStar);
+$('toFlash').addEventListener('click', e => { if (checkConfig()) nameDone(); else e.preventDefault(); });
+$('file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (file) useFirmware(await file.arrayBuffer(), file.name);
+});
+$('flashBtn').addEventListener('click', flash);
+$('download').addEventListener('click', download);
+$('read').addEventListener('click', checkRobot);
+$('connect').addEventListener('click', connect);
+$('speed').addEventListener('input', () => { $('speedValue').textContent = $('speed').value; });
+
+setLanguage(load('lang') || 'id');
+say('fileMsg', 'looking');
+// a number and PIN are ready from the start, so the QR codes always show
+$('robotName').value = load('robotName') || randomNumber();
+$('pin').value = load('pin') || randomPin();
+configChanged();
+setModel(load('model'));
+say('driveMsg', 'notConnected');
+window.addEventListener('hashchange', showStep);
+showStep();
+$('unsupported').hidden = hasSerial;
+refresh();
+
+// built-in firmware: firmware.bin published next to this page by the build workflow
+fetch('firmware.bin', { cache: 'no-store' })
+  .then(r => (r.ok ? r.arrayBuffer() : null))
+  .catch(() => null)
+  .then(buf => {
+    if (firmware) return;
+    if (buf && new Uint8Array(buf)[0] === 0xE9) {
+      useFirmware(buf, null);
+    } else {
+      say('fileMsg', 'noBuiltin', 'bad');
+      $('custom').open = true;
+    }
+  });
+</script>
+</body>
+</html>
